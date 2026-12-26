@@ -1,0 +1,8 @@
+test-result.txt
+*.pdb
+*.user
+voice.zip
+sd/
+voz/
+__pycache__/
+panel-test.png
