@@ -15,9 +15,9 @@ using System.Threading.Tasks;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using D=System.Drawing;
-[assembly:System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly:System.Reflection.AssemblyProduct("Jarvis Desktop")]
-partial class Jarvis {
+[assembly:System.Reflection.AssemblyVersion("4.0.0.0")]
+[assembly:System.Reflection.AssemblyProduct("Atalhos de conversa e gravação")]
+partial class Atalhos {
     [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint vk);
     [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
     [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr obj);
@@ -29,10 +29,10 @@ partial class Jarvis {
     static Window preview;
     static bool taking,background;
     static readonly string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
-    const string startKey=@"Software\Microsoft\Windows\CurrentVersion\Run", valueName="JarvisDesktop3";
+    const string startKey=@"Software\Microsoft\Windows\CurrentVersion\Run", valueName="AtalhosConversaOBS4";
     static bool FirstInstance(){
         bool first;
-        wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\JarvisDesktop3_"+System.Security.Principal.WindowsIdentity.GetCurrent().User.Value,out first);
+        wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\AtalhosConversaOBS4_"+System.Security.Principal.WindowsIdentity.GetCurrent().User.Value,out first);
         if(!first)wake.Set();
         return first;
     }
@@ -41,20 +41,12 @@ partial class Jarvis {
         if(preview!=null){preview.Activate();return;}
         win.Show();
         if(win.WindowState==WindowState.Minimized)win.WindowState=WindowState.Normal;
-        win.Activate();SetForegroundWindow(hwnd);input.Focus();
+        win.Activate();SetForegroundWindow(hwnd);
     }
     static void HidePanel(){
-        if(listening||taking){ShowPanel();return;}
+        if(taking){ShowPanel();return;}
         if(tray!=null && tray.Visible)win.Hide();
         else win.WindowState=WindowState.Minimized;
-    }
-    static void Toggle(){
-        if(win.IsVisible&&win.IsActive&&win.WindowState!=WindowState.Minimized)HidePanel();
-        else ShowPanel();
-    }
-    static void Talk(){
-        ShowPanel();
-        if(mic.IsEnabled)mic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
     static IntPtr KeyProc(IntPtr handle,int message,IntPtr id,IntPtr data,ref bool handled){
         if(message==0x312 && registered.Contains(id.ToInt32())){
@@ -62,9 +54,10 @@ partial class Jarvis {
             win.Dispatcher.BeginInvoke(new Action(()=>{
                 if(closing||taking||!win.IsEnabled)return;
                 switch(id.ToInt32()){
-                    case 41:Toggle();break;
+                    case 41:Go(false,false);break;
                     case 42:TakeShot();break;
-                    case 43:Talk();break;
+                    case 43:Go(true,false);break;
+                    case 44:Recording(null);break;
                 }
             }));
         }
@@ -98,21 +91,22 @@ partial class Jarvis {
             hwnd=new WindowInteropHelper(win).Handle;
             HwndSource.FromHwnd(hwnd).AddHook(KeyProc);
             var errors=new List<string>();
-            string[] names={"J","P","V"};
+            string[] names={"J","P","V","R"};
             for(int n=0;n<names.Length;n++){
-                if(RegisterHotKey(hwnd,41+n,n==1?0x4003u:0x4009u,(uint)names[n][0]))registered.Add(41+n);
-                else errors.Add((n==1?"Ctrl":"Win")+" + Alt + "+names[n]);
+                if(RegisterHotKey(hwnd,41+n,(n==1||n==3)?0x4003u:0x4009u,(uint)names[n][0]))registered.Add(41+n);
+                else errors.Add(((n==1||n==3)?"Ctrl":"Win")+" + Alt + "+names[n]);
             }
             if(errors.Count>0)Find<TextBlock>("Shortcuts").Text="Atalho indisponível neste PC: "+string.Join(", ",errors);
             try{
                 var menu=new Forms.ContextMenuStrip();
-                menu.Items.Add("Mostrar Jarvis",null,(a,b)=>ShowPanel());
-                menu.Items.Add("Falar um comando",null,(a,b)=>Talk());
+                menu.Items.Add("Mostrar atalhos",null,(a,b)=>ShowPanel());
+                menu.Items.Add("ChatGPT por voz",null,(a,b)=>Go(true,false));
                 menu.Items.Add("Capturar tela",null,(a,b)=>TakeShot());
-                menu.Items.Add("Abrir ChatGPT",null,(a,b)=>OpenChat());
+                menu.Items.Add("Ir ao ChatGPT",null,(a,b)=>Go(false,false));
+                menu.Items.Add("Gravação do OBS",null,(a,b)=>Recording(null));
                 menu.Items.Add(new Forms.ToolStripSeparator());
                 menu.Items.Add("Sair",null,(a,b)=>win.Close());
-                tray=new Forms.NotifyIcon{Icon=D.Icon.ExtractAssociatedIcon(exe),Text="Jarvis 3.0",ContextMenuStrip=menu};
+                tray=new Forms.NotifyIcon{Icon=D.Icon.ExtractAssociatedIcon(exe),Text="ChatGPT e OBS • Atalhos",ContextMenuStrip=menu};
                 tray.MouseClick+=(a,b)=>{if(b.Button==Forms.MouseButtons.Left)ShowPanel();};
                 tray.Visible=true;
             }catch{if(tray!=null)tray.Dispose();tray=null;Find<Button>("Hide").Content="Minimizar";}
@@ -126,11 +120,6 @@ partial class Jarvis {
             if(tray!=null){tray.Visible=false;tray.ContextMenuStrip.Dispose();tray.Icon.Dispose();tray.Dispose();}
             if(preview!=null)preview.Close();
         };
-    }
-    static void OpenChat(){
-        if(listening){ShowPanel();note.Text="Pare o microfone local antes de conversar.";return;}
-        End(speaker);speaker=null;
-        OpenPage("https://chatgpt.com/");
     }
     static BitmapSource ToWpf(D.Bitmap pic){
         var h=pic.GetHbitmap();
@@ -146,7 +135,7 @@ partial class Jarvis {
         }
     }
     static async void TakeShot(){
-        if(taking||listening||busy||closing||testing)return;
+        if(taking||busy||closing||testing)return;
         taking=true;
         bool restore=win.IsVisible&&win.WindowState!=WindowState.Minimized;
         try{
@@ -173,7 +162,7 @@ partial class Jarvis {
     }
     static Window Preview(BitmapSource source){
         int w=source.PixelWidth,h=source.PixelHeight;
-        var dialog=new Window{Title="Jarvis  •  Revisar captura",Width=Math.Min(940,SystemParameters.WorkArea.Width*.91),
+        var dialog=new Window{Title="Revisar captura",Width=Math.Min(940,SystemParameters.WorkArea.Width*.91),
             Height=Math.Min(675,SystemParameters.WorkArea.Height*.90),MinWidth=480,MinHeight=340,WindowStartupLocation=WindowStartupLocation.CenterScreen,
             Background=win.Background,Foreground=win.Foreground,FontFamily=win.FontFamily,FontSize=14,Resources=win.Resources};
         var panel=new DockPanel{Margin=new Thickness(18)};
@@ -182,7 +171,7 @@ partial class Jarvis {
         DockPanel.SetDock(title,Dock.Top);panel.Children.Add(title);
         var row=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};
         DockPanel.SetDock(row,Dock.Bottom);panel.Children.Add(row);
-        var status=new TextBlock{Text="Nada enviado. Após copiar, use Ctrl + V no chat e confira antes de enviar.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0)};
+        var status=new TextBlock{Text="Confira o recorte. Anexar coloca a imagem no ChatGPT. Você envia a mensagem.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0)};
         DockPanel.SetDock(status,Dock.Bottom);panel.Children.Add(status);
         var view=new Viewbox{Stretch=Stretch.Uniform};
         var canvas=new Canvas{Width=w,Height=h,Cursor=Cursors.Cross,ClipToBounds=true};
@@ -208,19 +197,18 @@ partial class Jarvis {
             if(area.Width<5||area.Height<5){status.Text="Seleção pequena demais. Arraste novamente ou escolha Tela inteira.";return;}
             try{
                 var clip=new CroppedBitmap(source,area);clip.Freeze();
-                Clipboard.SetImage(clip);
+                Clipboard.SetImage(clip);imageSequence=GetClipboardSequenceNumber();
                 dialog.Close();
-                if(chat)win.Dispatcher.BeginInvoke(new Action(OpenChat),DispatcherPriority.Background);
+                if(chat)win.Dispatcher.BeginInvoke(new Action(()=>Go(false,true)),DispatcherPriority.Background);
                 Find<TextBlock>("Response").Text="Imagem copiada. Use Ctrl + V na conversa e confira antes de enviar.";
             }catch{status.Text="Não foi possível copiar. Tente novamente.";}
         };
         add("Copiar").Click+=(s,e)=>copy(false);
-        var chatButton=add("Copiar e abrir ChatGPT");
+        var chatButton=add("Anexar ao ChatGPT");
         chatButton.Background=Brushes.Turquoise;chatButton.Foreground=Brushes.Black;chatButton.Click+=(s,e)=>copy(true);
         return dialog;
     }
     static string DesktopTest(){
-        if(Parse("Jarvis, tira um print da tela.")!=5||Parse("não tire print")!=-1||Parse("abrir ChatGPT")!=6)throw new Exception("Comandos da versão 3");
         var rect=Region(new Point(240,200),new Point(12,20),200,190);
         if(rect.Width!=188||rect.Height!=170)throw new Exception("Recorte");
         using(var pic=new D.Bitmap(200,190)){
@@ -231,7 +219,7 @@ partial class Jarvis {
             if(new CroppedBitmap(sample,rect).PixelWidth!=188)throw new Exception("Imagem");
             window.Close();
         }
-        if(Environment.GetEnvironmentVariable("JARVIS_TEST_RENDER")=="1"){
+        if(Environment.GetEnvironmentVariable("ATALHOS_TEST_RENDER")=="1"){
             win.UpdateLayout();
             var canvas=new RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,PixelFormats.Pbgra32);
             canvas.Render(win);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(canvas));
@@ -240,5 +228,6 @@ partial class Jarvis {
         return "Prévia e recorte OK | Atalhos "+string.Join(",",registered)+" | Bandeja "+(tray!=null&&tray.Visible);
     }
 }
+
 
 
