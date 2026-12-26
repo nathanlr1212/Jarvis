@@ -14,7 +14,8 @@ using Forms=System.Windows.Forms;
 
 partial class Atalhos {
     static Window win;
-    static bool busy,closing,testing;
+    static bool busy,testing;
+    static volatile bool closing;
     static T Find<T>(string name) where T:FrameworkElement {return (T)win.FindName(name);}
     static void Say(string s){Find<TextBlock>("Response").Text=s;}
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -142,8 +143,9 @@ partial class Atalhos {
         finally{busy=false;}
     }
     [STAThread] static int Main(string[] args){
-        testing=args.Contains("--test")||args.Contains("--test-obs");
+        testing=args.Contains("--test")||args.Contains("--test-obs")||args.Contains("--test-controls");
         try{
+            if(args.Contains("--test-controls"))return TestControls();
             if(args.Contains("--test-obs")){ObsSelfTest().GetAwaiter().GetResult();return 0;}
             if(args.Contains("--status-obs")){
                 try{using(var c=new ObsClient()){
@@ -156,6 +158,7 @@ partial class Atalhos {
             background=args.Contains("--tray");
             using(var stream=typeof(Atalhos).Assembly.GetManifestResourceStream("Main.xaml"))win=(Window)XamlReader.Load(stream);
             DesktopInit();
+            CommandsInit();
             Find<Button>("Voice").Click+=(s,e)=>Go(true,false);
             Find<Button>("Chat").Click+=(s,e)=>Go(false,false);
             Find<Button>("Connect").Click+=(s,e)=>Connect();
@@ -166,7 +169,9 @@ partial class Atalhos {
                 win.ContentRendered+=(s,e)=>{
                     try{
                         if(voiceNames.Contains(Normalize("Dictate"))||voiceNames.Contains(Normalize("Ditar"))||starts.Contains(Normalize("Iniciar transmissão"))||!stops.Contains(Normalize("Interromper gravação"))||!voiceNames.Contains(Normalize("Iniciar voz (Ctrl+V)")))throw new Exception("Rótulo de voz");
-                        File.WriteAllText("test-result.txt",DesktopTest());
+                        CommandTest();
+                        BraveTest();
+                        File.WriteAllText("test-result.txt",DesktopTest()+" | Comandos e proteções do Brave OK");
                     }catch(Exception ex){File.WriteAllText("test-result.txt",ex.ToString());}
                     win.Close();
                 };

@@ -30,7 +30,7 @@ partial class Atalhos {
     static string B64Hash(string s){
         using(var sha=SHA256.Create())return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(s)));
     }
-    sealed class ObsClient:IDisposable {
+    sealed partial class ObsClient:IDisposable {
         readonly ClientWebSocket ws=new ClientWebSocket();
         readonly JavaScriptSerializer json=new JavaScriptSerializer();
         async Task Send(object payload,CancellationToken token){
@@ -77,12 +77,14 @@ partial class Atalhos {
                 await Send(new {op=1,d=data},limit.Token);await Receive(2,limit.Token);
             }
         }
-        async Task<Dict> Request(string cmd){
+        async Task<Dict> Request(string cmd,object parameters=null){
             string id=Guid.NewGuid().ToString("N");
             using(var limit=new CancellationTokenSource(5500)){
-                await Send(new {op=6,d=new {requestType=cmd,requestId=id}},limit.Token);
+                var request=new Dict{{"requestType",cmd},{"requestId",id}};
+                if(parameters!=null)request["requestData"]=parameters;
+                await Send(new {op=6,d=request},limit.Token);
                 var r=await Receive(7,limit.Token);
-                if((string)r["requestId"]!=id||!(bool)((Dict)r["requestStatus"])["result"])throw new IOException();
+                if((string)r["requestId"]!=id||(string)r["requestType"]!=cmd||!(bool)((Dict)r["requestStatus"])["result"])throw new IOException();
                 return r.ContainsKey("responseData")?(Dict)r["responseData"]:new Dict();
             }
         }
@@ -117,7 +119,7 @@ partial class Atalhos {
         return await search;
     }
     static string Failure(){
-        return Running()?"Abra os controles do OBS e clique em Conectar. Se necessário, abra Atalhos.exe diretamente pelo Windows.":"OBS fechado. Clique em Conectar para abri-lo.";
+        return Running()?"Feche os avisos do OBS, exiba o painel Controles e clique em Conectar.":"OBS fechado. Clique em Conectar para abri-lo.";
     }
     static async void UpdateStatus(){
         if(testing||checking||busy||closing)return;
@@ -170,7 +172,7 @@ partial class Atalhos {
             State(before.Label);
             if(start==before.active){Notice(start?"O OBS já está gravando.":"O OBS já está parado.");return;}
             ShowPanel();
-            string prompt=start?"Gravar a cena e o áudio atuais do OBS? Confira a prévia e o mixer antes de confirmar.":"Parar a gravação atual do OBS e salvar o vídeo?";
+            string prompt=start?"Gravar a cena atual do OBS? Confira a prévia e o mixer. Na cena ChatGPT, a troca de aba do Brave também aparece no vídeo.":"Parar a gravação atual do OBS e salvar o vídeo?";
             if(MessageBox.Show(win,prompt,"OBS Studio",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes||closing)return;
             if(before.socket){
                 using(var c=new ObsClient()){await c.Link();await c.Change(start);}
@@ -201,8 +203,14 @@ partial class Atalhos {
             if(!await client.Status())throw new Exception("Start");
             await client.Change(false);
             if(await client.Status())throw new Exception("Stop");
+            if(!await client.SelectBrave())throw new Exception("Troca de cena");
+            if(await client.SelectBrave())throw new Exception("Repetição de cena");
+            for(int i=0;i<7;i++){
+                try{await client.SelectBrave();throw new Exception("Faltou bloqueio "+i);}
+                catch(InvalidOperationException){}
+            }
         }
-        File.WriteAllText("obs-test.txt","OK • servidor simulado • conexão autenticada, estado, início, repetição e parada");
+        File.WriteAllText("obs-test.txt","OK • OBS simulado, autenticação, gravação, cena, repetição e 7 bloqueios");
     }
 }
 

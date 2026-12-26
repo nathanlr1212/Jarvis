@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using D=System.Drawing;
-[assembly:System.Reflection.AssemblyVersion("4.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("5.0.0.0")]
 [assembly:System.Reflection.AssemblyProduct("Atalhos de conversa e gravação")]
 partial class Atalhos {
     [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint vk);
@@ -27,13 +27,22 @@ partial class Atalhos {
     static EventWaitHandle wake;
     static RegisteredWaitHandle watch;
     static Window preview;
-    static bool taking,background;
+    static bool taking,background,previous;
+    static Task<BitmapSource> pendingImage;
     static readonly string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
     const string startKey=@"Software\Microsoft\Windows\CurrentVersion\Run", valueName="AtalhosConversaOBS4";
     static bool FirstInstance(){
         bool first;
-        wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\AtalhosConversaOBS4_"+System.Security.Principal.WindowsIdentity.GetCurrent().User.Value,out first);
+        var uid=System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\AtalhosConversaOBS5_"+uid,out first);
         if(!first)wake.Set();
+        else {
+            EventWaitHandle old;
+            if(EventWaitHandle.TryOpenExisting(@"Local\AtalhosConversaOBS4_"+uid,out old)){
+                using(old)old.Set();
+                previous=true;
+            }
+        }
         return first;
     }
     static void ShowPanel(){
@@ -58,6 +67,9 @@ partial class Atalhos {
                     case 42:TakeShot();break;
                     case 43:Go(true,false);break;
                     case 44:Recording(null);break;
+                    case 45:BraveScene();break;
+                    case 46:TakeShot(true);break;
+                    case 47:FocusCommand();break;
                 }
             }));
         }
@@ -68,7 +80,10 @@ partial class Atalhos {
         string cmd="\""+exe+"\" --tray";
         try{
             using(var k=Registry.CurrentUser.OpenSubKey(startKey)){
-                auto.IsChecked=k!=null && string.Equals(k.GetValue(valueName) as string,cmd,StringComparison.OrdinalIgnoreCase);
+                string current=k==null?null:k.GetValue(valueName) as string;
+                auto.IsChecked=string.Equals(current,cmd,StringComparison.OrdinalIgnoreCase);
+                if(current!=null&&auto.IsChecked!=true)
+                    auto.Content="Usar esta versão ao entrar no Windows no lugar da anterior";
             }
         }catch{auto.IsEnabled=false;auto.ToolTip="O Windows bloqueou a leitura da inicialização.";}
         auto.Click+=(s,e)=>{
@@ -77,9 +92,29 @@ partial class Atalhos {
                     if(auto.IsChecked==true)k.SetValue(valueName,cmd,RegistryValueKind.String);
                     else if(string.Equals(k.GetValue(valueName) as string,cmd,StringComparison.OrdinalIgnoreCase))k.DeleteValue(valueName,false);
                 }
+                auto.Content="Iniciar na bandeja ao entrar no Windows";
                 Say(auto.IsChecked==true?"Vou iniciar na bandeja ao entrar no Windows.":"Inicialização automática desativada.");
             }catch{auto.IsChecked=auto.IsChecked!=true;Say("O Windows não permitiu salvar a opção.");}
         };
+    }
+    static readonly string[] names={"J","P","V","R","B","I","D"};
+    static void RegisterAvailable(){
+        var errors=new List<string>();
+        for(int n=0;n<names.Length;n++){
+            if(registered.Contains(41+n))continue;
+            bool ctrl=n!=0&&n!=2;
+            if(RegisterHotKey(hwnd,41+n,ctrl?0x4003u:0x4009u,(uint)names[n][0]))registered.Add(41+n);
+            else errors.Add((ctrl?"Ctrl":"Win")+" + Alt + "+names[n]);
+        }
+        if(previous){
+            EventWaitHandle old;
+            previous=EventWaitHandle.TryOpenExisting(@"Local\AtalhosConversaOBS4_"+System.Security.Principal.WindowsIdentity.GetCurrent().User.Value,out old);
+            if(previous)old.Dispose();
+        }
+        Find<TextBlock>("Shortcuts").Text=previous?
+            "Feche o Atalhos antigo pelo X. A versão 5 vai recuperar as teclas liberadas.":
+            errors.Count>0?"Atalhos ocupados neste PC — "+string.Join(", ",errors):
+            "Na bandeja, os atalhos continuam ativos. O X fecha o aplicativo.";
     }
     static void DesktopInit(){
         win.MaxHeight=Math.Max(win.MinHeight,SystemParameters.WorkArea.Height);
@@ -90,18 +125,26 @@ partial class Atalhos {
         win.SourceInitialized+=(s,e)=>{
             hwnd=new WindowInteropHelper(win).Handle;
             HwndSource.FromHwnd(hwnd).AddHook(KeyProc);
-            var errors=new List<string>();
-            string[] names={"J","P","V","R"};
-            for(int n=0;n<names.Length;n++){
-                if(RegisterHotKey(hwnd,41+n,(n==1||n==3)?0x4003u:0x4009u,(uint)names[n][0]))registered.Add(41+n);
-                else errors.Add(((n==1||n==3)?"Ctrl":"Win")+" + Alt + "+names[n]);
+            RegisterAvailable();
+            if(!testing&&registered.Count<names.Length){
+                var retry=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
+                retry.Tick+=(a,b)=>{
+                    if(closing){retry.Stop();return;}
+                    RegisterAvailable();
+                    if(!previous&&registered.Count==names.Length)retry.Stop();
+                    else if(!previous)retry.Interval=TimeSpan.FromSeconds(15);
+                };
+                retry.Start();
+                win.Closed+=(a,b)=>retry.Stop();
             }
-            if(errors.Count>0)Find<TextBlock>("Shortcuts").Text="Atalho indisponível neste PC: "+string.Join(", ",errors);
             try{
                 var menu=new Forms.ContextMenuStrip();
                 menu.Items.Add("Mostrar atalhos",null,(a,b)=>ShowPanel());
                 menu.Items.Add("ChatGPT por voz",null,(a,b)=>Go(true,false));
                 menu.Items.Add("Capturar tela",null,(a,b)=>TakeShot());
+                menu.Items.Add("Print do Brave",null,(a,b)=>TakeShot(true));
+                menu.Items.Add("Brave no OBS",null,(a,b)=>BraveScene());
+                menu.Items.Add("Digitar ou ditar comando",null,(a,b)=>FocusCommand());
                 menu.Items.Add("Ir ao ChatGPT",null,(a,b)=>Go(false,false));
                 menu.Items.Add("Gravação do OBS",null,(a,b)=>Recording(null));
                 menu.Items.Add(new Forms.ToolStripSeparator());
@@ -112,7 +155,7 @@ partial class Atalhos {
             }catch{if(tray!=null)tray.Dispose();tray=null;Find<Button>("Hide").Content="Minimizar";}
             if(!testing)watch=ThreadPool.RegisterWaitForSingleObject(wake,(a,b)=>win.Dispatcher.BeginInvoke(new Action(ShowPanel)),null,Timeout.Infinite,false);
         };
-        win.Loaded+=(s,e)=>{if(background&&tray!=null){background=false;HidePanel();}};
+        win.Loaded+=(s,e)=>{if(background&&tray!=null&&!previous){background=false;HidePanel();}};
         win.Closed+=(s,e)=>{
             foreach(int id in registered)UnregisterHotKey(hwnd,id);
             if(watch!=null)watch.Unregister(null);
@@ -134,17 +177,38 @@ partial class Atalhos {
             return ToWpf(bitmap);
         }
     }
-    static async void TakeShot(){
+    static async void TakeShot(bool brave=false){
         if(taking||busy||closing||testing)return;
         taking=true;
         bool restore=win.IsVisible&&win.WindowState!=WindowState.Minimized;
         try{
             var screen=Forms.Screen.FromPoint(Forms.Cursor.Position);
-            win.Hide();
-            await Task.Delay(330);
+            BitmapSource source;
+            if(brave){
+                if(pendingImage!=null&&!pendingImage.IsCompleted)
+                    throw new InvalidOperationException("O Brave ainda não respondeu. Restaure a janela antes de repetir.");
+                var target=SingleBrave(true);
+                win.Hide();
+                if(IsIconic(target)){
+                    Focus(target,"brave");
+                    await Task.Delay(480);
+                }
+                if(closing)return;
+                var task=pendingImage=Task.Run(()=>BraveImage(target));
+                if(await Task.WhenAny(task,Task.Delay(3300))!=task){
+                    ReleaseImage(task);
+                    throw new InvalidOperationException("O Brave demorou para responder. Restaure a janela e tente de novo.");
+                }
+                try{source=await task;}finally{pendingImage=null;}
+            }else{
+                var bounds=screen.Bounds;
+                win.Hide();
+                await Task.Delay(330);
+                if(closing)return;
+                source=Capture(bounds);
+            }
             if(closing)return;
-            var source=Capture(screen.Bounds);
-            preview=Preview(source);
+            preview=Preview(source,brave);
             preview.ShowDialog();
         }catch(Exception e){
             restore=true;Find<TextBlock>("Response").Text="A captura falhou. "+e.Message;
@@ -153,6 +217,9 @@ partial class Atalhos {
             if(!closing&&(restore||tray==null))ShowPanel();
         }
     }
+    static async void ReleaseImage(Task<BitmapSource> task){
+        try{await task;}catch{}finally{if(pendingImage==task)pendingImage=null;}
+    }
     static Int32Rect Region(Point a,Point b,int w,int h){
         int x=Math.Min(w-1,Math.Max(0,(int)Math.Min(a.X,b.X)));
         int y=Math.Min(h-1,Math.Max(0,(int)Math.Min(a.Y,b.Y)));
@@ -160,14 +227,14 @@ partial class Atalhos {
         int t=Math.Min(h,(int)Math.Ceiling(Math.Max(a.Y,b.Y)));
         return new Int32Rect(x,y,Math.Max(1,r-x),Math.Max(1,t-y));
     }
-    static Window Preview(BitmapSource source){
+    static Window Preview(BitmapSource source,bool brave=false){
         int w=source.PixelWidth,h=source.PixelHeight;
         var dialog=new Window{Title="Revisar captura",Width=Math.Min(940,SystemParameters.WorkArea.Width*.91),
             Height=Math.Min(675,SystemParameters.WorkArea.Height*.90),MinWidth=480,MinHeight=340,WindowStartupLocation=WindowStartupLocation.CenterScreen,
             Background=win.Background,Foreground=win.Foreground,FontFamily=win.FontFamily,FontSize=14,Resources=win.Resources};
         var panel=new DockPanel{Margin=new Thickness(18)};
         dialog.Content=panel;
-        var title=new TextBlock{Text="Arraste sobre a imagem para recortar.",FontSize=19,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};
+        var title=new TextBlock{Text=(brave?"Brave":"Tela")+"  ·  Arraste sobre a imagem para recortar.",FontSize=19,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};
         DockPanel.SetDock(title,Dock.Top);panel.Children.Add(title);
         var row=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};
         DockPanel.SetDock(row,Dock.Bottom);panel.Children.Add(row);
@@ -192,9 +259,9 @@ partial class Atalhos {
         Func<string,Button> add=text=>{var button=new Button{Content=text,Margin=new Thickness(4),Padding=new Thickness(12,9,12,9)};row.Children.Add(button);return button;};
         add("Cancelar").Click+=(s,e)=>dialog.Close();
         dialog.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)dialog.Close();};
-        add("Tela inteira").Click+=(s,e)=>{box.Visibility=Visibility.Hidden;area=new Int32Rect(0,0,w,h);title.Text="Tela inteira • "+w+" × "+h+" pixels";};
+        add("Restaurar").Click+=(s,e)=>{box.Visibility=Visibility.Hidden;area=new Int32Rect(0,0,w,h);title.Text=(brave?"Brave":"Tela")+" • "+w+" × "+h+" pixels";};
         Action<bool> copy=chat=>{
-            if(area.Width<5||area.Height<5){status.Text="Seleção pequena demais. Arraste novamente ou escolha Tela inteira.";return;}
+            if(area.Width<5||area.Height<5){status.Text="Seleção pequena demais. Arraste novamente ou escolha Restaurar.";return;}
             try{
                 var clip=new CroppedBitmap(source,area);clip.Freeze();
                 Clipboard.SetImage(clip);imageSequence=GetClipboardSequenceNumber();
@@ -204,6 +271,9 @@ partial class Atalhos {
             }catch{status.Text="Não foi possível copiar. Tente novamente.";}
         };
         add("Copiar").Click+=(s,e)=>copy(false);
+        dialog.PreviewKeyDown+=(s,e)=>{
+            if(e.Key==Key.C&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;copy(false);}
+        };
         var chatButton=add("Anexar ao ChatGPT");
         chatButton.Background=Brushes.Turquoise;chatButton.Foreground=Brushes.Black;chatButton.Click+=(s,e)=>copy(true);
         return dialog;
