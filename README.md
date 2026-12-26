@@ -1,54 +1,39 @@
-# Atalhos 5 para ChatGPT e OBS
+# JARVIS 7.1 para Windows x64
 
-Abra **Atalhos5.exe** com dois cliques no Windows x64 com .NET Framework 4.8. Use o mesmo usuário e nível de permissão para os três aplicativos. Se o Atalhos antigo ainda estiver aberto, feche-o pelo X. A versão 5 tenta recuperar os atalhos ocupados. Python só é usado em um teste de desenvolvimento.
+[**Baixar JARVIS71-Windows-x64.zip**](https://github.com/nathanlr1212/Jarvis/releases/download/v7.1.0/JARVIS71-Windows-x64.zip) · [Guia de uso](LEIA-ME.txt) · [Telinha e MCP](docs/MCP.md) · [Privacidade](SECURITY.md)
 
-| Atalho | Ação |
-| --- | --- |
-| Win + Alt + V | Procura o botão de voz no ChatGPT aberto. |
-| Win + Alt + J | Volta ao ChatGPT. |
-| Ctrl + Alt + P | Mostra a tela onde está o ponteiro para revisão e recorte. |
-| Ctrl + Alt + I | Faz um print só da janela do Brave. |
-| Ctrl + Alt + B | Abre o OBS e tenta selecionar a cena ChatGPT, sem gravar. |
-| Ctrl + Alt + R | Consulta o estado da gravação e pede confirmação para iniciar ou parar. |
-| Ctrl + Alt + D | Coloca o cursor no campo Comando. |
+Esta prévia portátil reúne atalhos para o ChatGPT, comandos de voz em português, gravação pelo OBS e compartilhamento de tela pelo Telinha. O ZIP de **Releases** traz o aplicativo, o modelo de voz local e as bibliotecas. O botão **Code → Download ZIP** baixa o código-fonte para desenvolvimento.
 
-## Usar o Brave
+1. Feche a versão anterior pela bandeja. Extraia o ZIP inteiro em uma pasta nova e abra `JARVIS7.exe` sem privilégios de administrador.
+2. Pressione **Ctrl + Alt + T**. No Telinha, clique em **Compartilhar tela**, selecione a janela, aba ou monitor e mantenha **Prévia no JARVIS** ativa.
+3. No aplicativo ChatGPT para Windows, clique no campo de mensagem vazio da conversa desejada e pressione **Ctrl + Alt + U** para vincular.
+4. Para anexar um quadro da prévia, pressione **Ctrl + Alt + G**. Confira o destino e siga as confirmações. **Ctrl + Alt + Esc** revoga o acesso.
 
-1. Abra uma janela do Brave e deixe visível a aba que você quer mostrar.
-2. Pressione **Ctrl + Alt + B**. Confira a prévia da cena **ChatGPT** no OBS. Se houver um aviso do OBS, resolva-o antes de tentar de novo.
-3. Confira o mixer e pressione **Ctrl + Alt + R** se quiser gravar. Aceite a confirmação apenas se a cena e o áudio estiverem certos. O mesmo atalho pede confirmação para parar.
+A prévia é local. O ChatGPT só recebe o quadro que você envia ou autoriza pelo MCP. A sessão do Telinha dura 30 minutos. O microfone e o convite pela internet começam desligados.
 
-A cena local usa uma captura de janela chamada **Brave - ChatGPT**, ajustada ao quadro com proporção preservada e travada. As outras fontes estão ocultas nessa cena. A fonte do Brave captura imagem e cursor. O áudio do navegador e o microfone não foram ativados. Para incluir som, confira no OBS as propriedades da fonte e o medidor do mixer.
+**Requisitos** Windows 10 ou 11 x64, .NET Framework 4.8 e bibliotecas de execução Visual C++ x64. O pacote não é assinado digitalmente. OBS Studio e o aplicativo oficial ChatGPT para Windows são instalações externas. Telinha usa Edge ou Chrome. A síntese depende das vozes disponíveis no Windows.
 
-Quando você muda de aba, a nova aba aparece. Se fechar ou reabrir a janela, o OBS pode encontrar outra janela do Brave pelo executável. Confira a prévia. Se ficar preta, restaure o Brave, abra as propriedades da fonte e confira a janela escolhida. Para recriar essa configuração em outro computador, adicione uma fonte de captura de janela com o mesmo nome à cena ChatGPT, selecione o Brave, escolha correspondência por executável e use Ctrl + F com a fonte selecionada.
+## O que está integrado
 
-O aplicativo procura os controles do OBS pela acessibilidade do Windows. Se o OBS não expuser a lista de cenas, selecione ChatGPT manualmente. O aplicativo procura impedir a troca enquanto detecta gravação, transmissão ou câmera virtual ativa. O OBS e seus plugins podem ter outras saídas. Confira o estado no próprio OBS. Os botões Gravar e Parar atuam sobre a gravação atual do OBS, seja qual for a cena. O aplicativo não inicia transmissões.
+- Desktop WPF com 12 abas, barra flutuante, bandeja e atalhos. Personalização parcial na sessão.
+- Microfone desligado ao iniciar, reconhecimento local Whisper e NAudio, controle de nível, frase de ativação, botão para falar, síntese do Windows, silêncio e interrupção. O áudio da própria síntese é bloqueado para o reconhecedor enquanto fala. Não há cancelamento acústico completo. O reconhecimento usa frases e variações, não interpreta qualquer instrução livre como ação.
+- ChatGPT pelo app oficial. A ponte usa a interface visível, área de transferência e acessibilidade do Windows. Testar conexão verifica o campo local. Não autentica a conta nem comprova que o modelo respondeu. A vinculação identifica a janela, título e controle, sem identificador privado de conversa. Duas conversas podem ter o mesmo título e campo. Confira o destino. Cancele se mudar. O navegador serve para abrir o site, sem envio automático.
+- O pedido de texto ou voz desconhecido com ativação vai para revisão. Para uma resposta falada, use ChatGPT Voz ou copie a resposta, importe em ChatGPT e escolha Ouvir. Não há leitura automática das respostas. No modo nativo, a escuta local é desligada para evitar conflito.
+- OBS local via WebSocket com alternativa limitada pela acessibilidade. Envio automático opcional após comando, checagem de arquivo, miniaturas e transcrição separada. Os quadros são seis amostras espaçadas no tempo. Se o anexo não for confirmado no modo automático, o aplicativo pode abrir uma prévia para revisão. A leitura varia com codecs. Não há reenvio automático de mensagens.
+- Telinha adaptado de https://github.com/nathanlr1212/Telinha em bc4e2a52965119be621956f494a3828486b80626. Rust, Axum, captura autorizada pelo navegador, WebRTC, salas, áudio, perfis de 480p a 1080p, estatísticas e convite externo opcional. O JARVIS recebe a imagem da fonte escolhida quando a prévia está habilitada, acompanha dados agregados, permite trocar perfil e solicita parada. A prévia de monitor na aba é local e independente do vídeo da sala. O Telinha não transmite diretamente ao modelo.
+- Scripts em pasta autorizada. Lista com caminhos relativos, editor UTF-8, seleção, prévia colorida das primeiras 6.500 posições, comparação por linha, backup, restauração e aplicação local após revisão. Salve alterações antes de fechar. Para levar uma resposta ao editor, copie-a no ChatGPT e use Importar texto copiado e Ver no editor. Revise a primeira cerca de código extraída. Arquivos novos são criados com o texto do editor atual.
+- MCP por stdio em dois modos exclusivos. O modo Telinha só oferece get_telinha_frame e requer confirmação visual. O modo geral tem 34 ferramentas. Leia docs/MCP.md. Sem API de cobrança por tokens nesta compilação. Não inclui uma assinatura de serviço ou infraestrutura de túnel.
+- A Central informa CPU e RAM. A GPU não é medida. Estado, rascunhos, histórico e aliases da sessão não são sincronizados.
 
-Se o OBS WebSocket 5.x já estiver habilitado, os controles do OBS tentam usar a configuração e a autenticação locais, em 127.0.0.1. Por esse caminho, o atalho do Brave também verifica o tipo da fonte, o executável e se há outras fontes visíveis. A verificação pela interface é limitada aos controles e nomes acessíveis. O utilitário não ativa o servidor, não altera o firewall e não exporta a senha.
+## Roblox Studio
 
-## Voz e comandos
+Feche o Studio. Em Plugins, localize a pasta de plugins locais e copie src/RobloxPlugin/Jarvis7.plugin.lua para ela, normalmente em %LOCALAPPDATA%\Roblox\Plugins. Reabra o Studio e use JARVIS 7. Selecione um script no Explorer. O painel permite ver código, árvore, algumas propriedades ou erros do Output. Selecione o texto no plugin, use Ctrl+A e Ctrl+C e escolha Arquivos > Ler código copiado no editor. Na volta, selecione o script original, carregue-o, cole a proposta e use Revisar e Aplicar. O plugin não executa o jogo nem usa HTTP. A transferência entre Studio e o aplicativo é manual. Teste numa cópia.
 
-**Win + Alt + V** usa a conversa de voz do próprio ChatGPT. Deixe a conversa desejada aberta. Se o botão de voz não for identificado, inicie a voz pelo ChatGPT. Se o aplicativo estiver fechado, o atalho abre o site, que pode estar em outra conversa.
+## Referências oficiais
 
-Para ditar um comando no painel, use **Ctrl + Alt + D**, depois **Win + H** se o ditado do Windows estiver disponível. Dite ou digite uma frase e confirme com **Enter** ou **Executar**. Esc limpa o campo. O ditado segue as configurações de voz do Windows e pode usar serviços online. Os comandos são interpretados no computador por uma lista de frases. O Atalhos não mantém o microfone aberto, não lê conversas do ChatGPT e não recebe automaticamente o que você fala no modo de voz.
+- https://help.openai.com/pt-br/articles/8400551-chatgpt-image-inputs-faq
+- https://help.openai.com/pt-br/articles/20001274-chatgpt-voice
+- https://create.roblox.com/docs/reference/engine/classes/ScriptEditorService
+- https://developers.openai.com/api/docs/guides/custom-mcp-server
 
-| Exemplo | Resultado |
-| --- | --- |
-| ChatGPT, captura o Brave | Prepara a cena no OBS. |
-| Print do Brave | Abre a revisão da janela. |
-| Tira um print | Abre a revisão da tela. |
-| Iniciar voz | Procura o botão de voz do ChatGPT. |
-| Iniciar gravação | Pede confirmação para começar. |
-| Parar gravação | Pede confirmação para parar. |
-
-## Prints e privacidade
-
-Com mais de uma janela do Brave, use Ctrl + Alt + I com a janela desejada em primeiro plano. Se a captura falhar ou voltar preta, o aplicativo avisa e não troca para captura do monitor. Vídeos protegidos podem ficar pretos mesmo com o resto da página visível.
-
-Arraste para recortar. Restaurar desfaz o recorte e Esc cancela. Copiar ou Ctrl + C substitui a área de transferência do Windows. Anexar ao ChatGPT tenta colar na caixa de mensagem identificada do aplicativo. Se não aparecer, use Ctrl + V. Revise a conversa e o anexo antes de enviar. O aplicativo não envia mensagens automaticamente nem grava prints em disco.
-
-## Bandeja e testes
-
-Bandeja mantém os atalhos ativos. Clique no ícone para voltar. O X fecha o utilitário sem encerrar a gravação do OBS. A inicialização com o Windows é opcional. Para trocar a versão que inicia com o Windows, marque a opção na nova versão. Desmarque antes de mover o arquivo.
-
-Execute build.cmd para compilar. Atalhos5.exe --test testa rótulos, registro dos atalhos, comandos, bandeja e recorte sintético. Atalhos5.exe --test-controls verifica a seleção de cena numa janela de teste isolada. Para o protocolo, instale websockets 17.4 num ambiente Python 3.11 ou mais recente e rode python test_obs.py. O teste usa um servidor simulado na porta local 54671. Os testes não capturam o microfone nem iniciam uma gravação real.
+Veja BUILD.md, SECURITY.md e docs/TESTES.md para instruções, resultados e limites.

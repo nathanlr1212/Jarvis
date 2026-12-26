@@ -1,0 +1,55 @@
+JARVIS 7.1   |   TELINHA + MCP
+
+1. Feche o JARVIS 7.0 pelo X ou pelo menu Sair na bandeja. Extraia o novo ZIP inteiro em outra pasta e abra JARVIS7.exe. Confira o número 7.1 no topo.
+2. Pressione Ctrl + Alt + T ou clique em Telinha + MCP na Central. O botão já cria uma sessão de 30 minutos, local e exclusiva para uma imagem por solicitação. Não precisa copiar chave ou ativar a sessão geral em Automações.
+3. Na janela do Telinha, clique em Compartilhar tela. Escolha uma aba, uma janela ou um monitor e confirme no seletor do navegador. Deixe Prévia no JARVIS marcada e Convite pela internet desligado. O áudio começa desligado.
+4. Verifique se a fonte escolhida aparece na aba Tela ao vivo do JARVIS. A hora da prévia deve atualizar. Prévia ativa não significa que o ChatGPT está assistindo.
+5. Para mandar um quadro à conversa, abra o aplicativo ChatGPT para Windows, clique no campo de mensagem vazio e aperte Ctrl + Alt + U para vincular. Pressione Ctrl + Alt + G ou clique em Anexar ao ChatGPT. Confira a conversa e o quadro e confirme com Enter duas vezes no aviso. Se necessário, use Ctrl + V na conversa. O upload pode começar na colagem.
+6. Em uma conversa local com acesso a comandos do Windows, você pode pedir para solicitar um quadro pelo MCP do Telinha. Há um cliente pontual incluído chamado com JARVIS7.exe --telinha-quadro. Ele pede aprovação visual no painel. Acesso à pasta e ao canal do Windows depende das permissões da conversa. Não há cadastro automático de um plugin na conta ChatGPT. Veja docs/MCP.md.
+7. Para encerrar, use Encerrar no JARVIS. Ctrl + Alt + Esc também revoga o acesso. Confira o indicador do navegador.
+
+Se a janela ficar sem imagem, encerre a transmissão, confira o Edge ou Chrome, abra de novo pelo botão Telinha + MCP e selecione a fonte. Não use Abrir só para convidados para esse teste. Se a versão antiga estiver rodando, os atalhos podem estar ocupados. Feche as duas versões e abra apenas a 7.1.
+
+DEMAIS RECURSOS   |   Edição portátil para Windows 10 e 11 x64
+
+PRIMEIRO USO
+1. Extraia a pasta inteira. Feche versões antigas do Atalhos pelo X ou em Sair na bandeja.
+2. Abra JARVIS7.exe sem privilégios de administrador. Não separe o executável das DLLs, de voz.bin e das subpastas.
+3. Abra o aplicativo ChatGPT para Windows. Entre na conversa correta, clique na caixa de mensagem vazia e aperte Ctrl + Alt + U. O JARVIS precisa reconhecer esse campo. Use Testar conexão para verificar sem enviar.
+4. No OBS, em Ferramentas > Configurações do servidor WebSocket, habilite o servidor com autenticação. O JARVIS usa apenas o OBS local e a configuração da sua conta Windows. Clique em Conectar OBS. Não abra a porta na internet.
+5. Confira o monitor, áudio e notificações antes de gravar. Para trocar a cena pelo atalho, use a cena ChatGPT com uma captura de monitor. Para gravar a cena atual não é preciso trocá-la.
+6. Para ativar a voz local, use Ctrl + Alt + M. A opção de envio automático é separada e vale só nesta sessão. Faça o primeiro teste com conteúdo sem dados pessoais.
+
+PARAR E ENVIAR
+Marque Enviar vídeo ao dizer “parar gravação”. Diga “Jarvis, gravar tela”, confirme o início e depois “parar gravação”. O botão Parar e enviar ou Ctrl + Alt + E faz o mesmo. Ao identificar o arquivo, o JARVIS mostra a conversa de destino e conta 4 segundos antes de anexar. Esc cancela nessa janela. Não mude de conversa nem de aplicativo durante o envio. Sem a opção automática, confirme a parada e use Enter duas vezes quando o aviso aparecer.
+Para encerrar sem enviar, diga “parar sem enviar” ou use Só parar. Ao parar diretamente no OBS, o JARVIS não recebe o arquivo pelo comando.
+Quando o arquivo é identificado, Gravações > Quadros da última gravação evita ter de procurá-lo. Se preferir, marque Usar seis quadros para preparar a montagem no lugar do vídeo. A transcrição é uma ação local separada, de até 5 minutos.
+O app procura o caminho devolvido pelo OBS. Na falta dele, tenta reconhecer uma única linha de término adicionada ao log durante a ação. Se a origem for incerta, nada será enviado. Formatos e tamanho aceitos dependem do ChatGPT. Para melhorar compatibilidade com o decodificador do Windows, prefira MP4/H.264 com AAC.
+Se faltar a caixa de mensagem, o arquivo fica copiado para Ctrl + V. Se já houve colagem, confira o rascunho antes de repetir. Colar pode iniciar o upload mesmo sem confirmar a mensagem. O aviso de campo limpo não confirma recebimento pelo modelo.
+
+ATALHOS
+Ctrl + Alt + P    Capturar monitor do ponteiro. Aguarde o aviso e pressione Enter duas vezes.
+Ctrl + Alt + L    Região visível da janela em foco, inclusive sobreposições
+Ctrl + Alt + I    Janela do Brave com recorte
+Ctrl + Alt + K    Print com pedido de script
+Ctrl + Alt + D    Comando digitado ou ditado pelo Win + H
+Ctrl + Alt + B    Preparar a cena ChatGPT no OBS
+Ctrl + Alt + R    Iniciar ou só parar a gravação
+Ctrl + Alt + E    Parar e enviar
+Ctrl + Alt + M    Microfone local
+Ctrl + Alt + T    Conectar Telinha + MCP
+Ctrl + Alt + G    Anexar o quadro escolhido à conversa
+Ctrl + Alt + U    Vincular campo do aplicativo ChatGPT
+Win + Alt + J     Abrir ou focar o ChatGPT
+Win + Alt + V     Solicitar modo Voz nativo e desligar a escuta local
+Ctrl + Alt + Esc  Emergência. Confira o OBS e o navegador para garantir a parada.
+
+FRASES
+“Jarvis, tirar print”, “Jarvis, olha minha tela”, “Jarvis, tira print dessa janela”, “ChatGPT, olha o que estou fazendo”, “Jarvis, me ajuda com isso”, “Jarvis, arruma esse erro”.
+“Jarvis, compartilhar tela”, “Jarvis, parar compartilhamento”, “Jarvis, gravar tela”, “parar gravação”, “parar sem enviar”, “Jarvis, analisa esse vídeo”.
+“Jarvis, manda isso para o ChatGPT”, “Jarvis, manda esse script para o ChatGPT”, “Jarvis, cria um script”, “Jarvis, corrige esse código”, “Jarvis, explica esse código”, “Jarvis, aplica a correção”.
+“Jarvis, abre o Roblox Studio”, “Jarvis, abre o Blender”, “Jarvis, abre o OBS”, “Jarvis, abre o navegador”, “Jarvis, abre o VS Code”, “Jarvis, ativa o ChatGPT Voz”, “Jarvis, conversa comigo”.
+“Jarvis, mostra meu desempenho”, “Jarvis, mostra o painel”, “Jarvis, fica quieto”, “Jarvis, pare de ouvir”, “Jarvis, emergência”.
+O reconhecimento pode errar. Em Comandos, veja como a frase foi entendida e cadastre variações. Nunca dependa do reconhecimento de voz para uma parada de emergência.
+
+O Telinha oferece vídeo para outras pessoas com convite. Ele não envia uma transmissão contínua ao ChatGPT. O MCP inicia desligado. Leia docs/MCP.md e SECURITY.md antes de habilitar.

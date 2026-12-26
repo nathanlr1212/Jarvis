@@ -1,0 +1,16 @@
+﻿Whisper / OpenAI, modelo base multilíngue
+https://github.com/openai/whisper
+https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base-q5_1.bin
+
+Whisper.net e Whisper.net.Runtime 1.8.1
+https://github.com/sandrohanea/whisper.net
+https://github.com/ggml-org/whisper.cpp
+https://github.com/ggml-org/ggml
+
+NAudio.Core e NAudio.Wasapi 2.2.1
+https://github.com/naudio/NAudio
+
+Bibliotecas auxiliares Microsoft.Bcl.AsyncInterfaces e System.*
+https://github.com/dotnet/runtime
+
+Textos das licenças nesta pasta.

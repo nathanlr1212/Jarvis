@@ -45,6 +45,7 @@ async def serve_test(ws):
         elif name == "StopRecord":
             assert case is None
             active = False
+            data = dict(outputPath="C:/Videos/gravacao-teste.mkv")
         elif name == "GetRecordStatus":
             data = dict(outputActive=active or case == "gravando")
         elif name == "GetSceneItemList":
@@ -54,12 +55,12 @@ async def serve_test(ws):
             if case != "repetir":
                 scene = "Outra"
             data = dict(sceneItems=[
-                dict(sourceName="Brave - ChatGPT", sceneItemEnabled=case != "oculta"),
+                dict(sourceName="Meu monitor 2", sceneItemEnabled=case != "oculta"),
                 dict(sourceName="Monitor", sceneItemEnabled=case == "fonte extra")])
         elif name == "GetInputSettings":
-            assert req["requestData"] == {"inputName": "Brave - ChatGPT"}
+            assert req["requestData"] == {"inputName": "Meu monitor 2"}
             target = "app.exe" if case == "outro app" else "brave.exe"
-            data = dict(inputKind="window_capture", inputSettings={"window": "Título:Classe:" + target})
+            data = dict(inputKind="window_capture" if case=="outro app" else "monitor_capture", inputSettings={"window": "Título:Classe:" + target})
         elif name == "GetStudioModeEnabled":
             data = dict(studioModeEnabled=case == "estúdio")
         elif name == "GetCurrentProgramScene":
@@ -79,7 +80,7 @@ async def serve_test(ws):
 
 
 async def run():
-    exe = Path(__file__).resolve().with_name("Atalhos5.exe")
+    exe = Path(__file__).resolve().parents[1] / "JARVIS7.exe"
     async with serve(serve_test, "127.0.0.1", 54671, subprotocols=["obswebsocket.json"]):
         result = await asyncio.to_thread(subprocess.run, [str(exe), "--test-obs"], cwd=exe.parent, timeout=25)
         assert result.returncode == 0 and seen == cases, (result.returncode, seen)

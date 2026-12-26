@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111117">
+  <title>Telinha</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span> Telinha</div>
+    <button id="account" class="subtle" hidden>Perfil e amigos</button>
+    <span class="status" id="status" role="status">Pronto para transmitir</span>
+  </header>
+  <dialog id="social">
+    <div class="row"><h2>Perfil e amigos</h2><button id="dismiss" class="subtle" aria-label="Fechar">×</button></div>
+    <form id="profile">
+      <div class="row"><img id="avatar" alt="" hidden><label>Nome<input id="nickname" required maxlength="32" autocomplete="nickname" placeholder="Seu nome"></label></div>
+      <label>Foto opcional<input type="file" id="photo" accept="image/png,image/jpeg,image/webp"></label>
+      <p class="hint">Sem senha. Seu perfil fica vinculado a este navegador. Apagar os dados do site perde o acesso.</p>
+      <button class="primary">Salvar perfil</button>
+    </form>
+    <section id="contacts" hidden>
+      <button class="subtle" id="code"></button>
+      <form id="addFriend" class="row"><input id="friendCode" required placeholder="Código do amigo" aria-label="Código do amigo"><button class="primary">Adicionar</button></form>
+      <div id="friends"></div>
+      <button type="button" id="deleteAccount" class="subtle">Apagar meu perfil e dados</button>
+    </section>
+    <p role="alert" id="socialError"></p>
+  </dialog>
+  <main>
+    <section class="heading">
+      <h1 id="title">Sala de transmissão</h1>
+      <p id="description">Compartilhe um jogo, uma janela ou a tela inteira com até quatro amigos.</p>
+    </section>
+    <div class="layout">
+      <section class="stage" aria-label="Vídeo">
+        <video id="video" autoplay playsinline muted hidden aria-label="Transmissão de tela compartilhada"></video>
+        <div id="placeholder" class="placeholder">
+          <canvas id="landscape" width="480" height="270" aria-hidden="true"></canvas>
+          <strong id="placeholderTitle">Escolha uma tela para começar</strong>
+        </div>
+        <div id="stageBar" class="stage-bar" hidden>
+          <span id="metrics"></span>
+          <button id="sound" class="subtle" hidden>Ativar som</button>
+          <button id="full" class="subtle">Tela cheia</button>
+        </div>
+      </section>
+      <aside class="panel">
+        <h2 id="panelTitle">Configurações</h2>
+        <div id="hostSettings">
+          <label for="quality">Qualidade</label>
+          <select id="quality">
+            <option value="auto">Automática · adapta a cada amigo</option>
+            <option value="smooth">1080p · 60 FPS</option>
+            <option value="light">720p · 60 FPS</option>
+            <option value="text">1080p · 30 FPS</option>
+            <option value="lite">480p · 15 FPS</option>
+            <option value="small">480p · 30 FPS</option>
+            <option value="eco">480p · 60 FPS</option>
+            <option value="slow">720p · 15 FPS</option>
+            <option value="film">1080p · 15 FPS</option>
+            <option value="basic" selected>720p · 30 FPS</option>
+          </select>
+          <p class="hint" id="upload"></p>
+          <label class="check"><input id="audio" type="checkbox"> Incluir áudio da tela</label>
+        </div>
+        <div id="localFrames" hidden>
+          <label class="check"><input type="checkbox" id="sendFrames"> Prévia no JARVIS</label>
+          <p id="localStatus" class="hint">Só no PC. O MCP pede autorização para entregar cada imagem.</p>
+        </div>
+        <div id="network" hidden>
+          <label for="internet" class="check"><input type="checkbox" id="internet"> Convite pela internet</label>
+          <p class="hint" id="networkStatus">Só neste PC. Ative para gerar um link via Cloudflare.</p>
+        </div>
+        <button id="start" class="primary">Compartilhar tela</button>
+        <button id="stop" class="subtle" hidden>Encerrar</button>
+        <div id="invite" hidden>
+          <label for="link">Link de convite</label>
+          <input id="link" readonly>
+          <button id="copy" class="subtle">Copiar link</button>
+        </div>
+        <div id="people" hidden></div>
+        <p id="viewers" class="hint" hidden></p>
+        <p id="hint" class="hint">O convite aparece depois que você escolher a tela.</p>
+        <p id="error" role="alert" hidden></p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
+
+
+

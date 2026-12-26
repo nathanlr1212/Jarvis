@@ -11,10 +11,10 @@ using Dict=System.Collections.Generic.Dictionary<string,object>;
 using D=System.Drawing;
 
 partial class Atalhos {
-    const string Scene="ChatGPT", Source="Brave - ChatGPT";
+    const string Scene="ChatGPT", Source="Captura de monitor";
     const string OutputBusy="Confira o OBS. Só troco de cena com gravação, transmissão e câmera virtual paradas.";
-    const string CheckSource="Confira a cena ChatGPT no OBS. Deixe só a fonte Brave - ChatGPT visível e aponte para o Brave.";
-    const string SelectManually="Selecione ChatGPT no painel Cenas do OBS e confira a prévia do Brave.";
+    const string CheckSource="Confira a cena ChatGPT no OBS. Deixe só uma captura de monitor visível.";
+    const string SelectManually="Selecione ChatGPT no painel Cenas do OBS e confira a prévia do monitor.";
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder s,int n);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,int cmd);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Bounds r);
@@ -65,16 +65,12 @@ partial class Atalhos {
 
     // A troca de cena é independente dos comandos de gravação.
     sealed partial class ObsClient {
-        public async Task<bool> SelectBrave(){
+        public async Task<bool> SelectMonitor(){
             var items=(System.Collections.IEnumerable)(await Request("GetSceneItemList",new {sceneName=Scene}))["sceneItems"];
             var active=items.Cast<Dict>().Where(i=>(bool)i["sceneItemEnabled"]).ToArray();
-            if(active.Length!=1||(string)active[0]["sourceName"]!=Source)throw new InvalidOperationException(CheckSource);
-            var input=await Request("GetInputSettings",new {inputName=Source});
-            var settings=(Dict)input["inputSettings"];
-            object target;
-            if((string)input["inputKind"]!="window_capture"||!settings.TryGetValue("window",out target)||
-                !Convert.ToString(target).EndsWith(":brave.exe",StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(CheckSource);
+            if(active.Length!=1)throw new InvalidOperationException(CheckSource);
+            var input=await Request("GetInputSettings",new {inputName=(string)active[0]["sourceName"]});
+            if((string)input["inputKind"]!="monitor_capture")throw new InvalidOperationException(CheckSource);
             if((bool)(await Request("GetStudioModeEnabled"))["studioModeEnabled"])
                 throw new InvalidOperationException("Modo estúdio ativo. Escolha a cena na prévia do OBS.");
             if((string)(await Request("GetCurrentProgramScene"))["currentProgramSceneName"]==Scene)return false;
@@ -109,12 +105,12 @@ partial class Atalhos {
         object obj;
         var selection=el.TryGetCurrentPattern(SelectionItemPattern.Pattern,out obj)?(SelectionItemPattern)obj:null;
         if(selection!=null&&selection.Current.IsSelected){
-            if(ObsItem(root,Source,"sources")==null)throw new InvalidOperationException(CheckSource);
+            if(Mesa.MonitorItem(root,Source,"sources")==null)throw new InvalidOperationException(CheckSource);
             return false;
         }
         // Algumas versões do Qt expõem a lista sem o padrão de seleção.
         if(selection==null){
-            if(ObsItem(root,Source,"sources")!=null)return false;
+            
             throw new InvalidOperationException(SelectManually);
         }
         var studio=root.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.AutomationIdProperty,
@@ -129,7 +125,7 @@ partial class Atalhos {
         selection.Select();
         for(int i=0;i<9&&!closing;i++){
             Thread.Sleep(120);
-            if(selection.Current.IsSelected&&ObsItem(root,Source,"sources")!=null)return true;
+            if(selection.Current.IsSelected&&Mesa.MonitorItem(root,Source,"sources")!=null)return true;
         }
         throw new InvalidOperationException(SelectManually);
     }
@@ -137,25 +133,22 @@ partial class Atalhos {
         if(busy||testing||taking||closing)return;
         busy=true;
         try{
-            var browser=SingleBrave(false);
-            if(IsIconic(browser)){Focus(browser,"brave");await Task.Delay(460);}
             if(closing)return;
-            Say("Conferindo o Brave e a cena ChatGPT…");
+            Say("Conferindo a cena ChatGPT…");
             var before=await PrepareObs();
             if(closing)return;
             if(before==null){ShowPanel();State(Failure());Say(SelectManually);return;}
             State(before.Label);
             if(before.active)throw new InvalidOperationException(OutputBusy);
             var h=before.socket?Locate("obs64"):before.handle;
-            if(browser!=SingleBrave(false)||IsIconic(browser))throw new InvalidOperationException("Restaure o Brave e repita.");
             if(h!=IntPtr.Zero)Focus(h,"obs64");
             if(before.socket){
-                using(var client=new ObsClient()){await client.Link();await client.SelectBrave();}
+                using(var client=new ObsClient()){await client.Link();await client.SelectMonitor();}
             }else{
                 await Task.Delay(260);
                 await Task.Run(()=>SelectObsItem(h));
             }
-            if(!closing)Notice("Confira a prévia do Brave no OBS. Para gravar, use Ctrl + Alt + R.");
+            if(!closing)Notice("Confira a prévia do monitor no OBS. Para gravar, use Ctrl + Alt + R.");
         }catch(InvalidOperationException e){if(!closing){ShowPanel();Say(e.Message);}}
         catch{if(!closing){ShowPanel();Say(SelectManually);}}
         finally{busy=false;}

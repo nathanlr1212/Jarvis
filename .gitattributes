@@ -1,0 +1,5 @@
+* text=auto
+*.cmd text eol=crlf
+*.ico binary
+*.rs text eol=lf
+*.js text eol=lf

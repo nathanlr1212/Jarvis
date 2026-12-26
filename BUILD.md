@@ -1,0 +1,13 @@
+# Compilação
+
+O repositório contém o código-fonte. Para compilar com as dependências desta versão, extraia [o pacote portátil 7.1](https://github.com/nathanlr1212/Jarvis/releases/download/v7.1.0/JARVIS71-Windows-x64.zip) em uma pasta de trabalho, copie os fontes do repositório sobre essa pasta e mantenha as DLLs, `runtimes`, `Motor` e `voz.bin`. O arquivo `SHA256SUMS.txt` corresponde aos arquivos originais do pacote antes da recompilação.
+
+1. Windows x64, .NET Framework 4.8 com o compilador C# de Framework64. Na pasta extraída, rode build.cmd. Ele inclui o XAML como recurso, compila os fontes diretamente e utiliza as DLLs distribuídas. Não depende de um Atalhos antigo nem modifica binários. Os avisos CS1702 de System.Memory e System.Threading.Tasks.Extensions têm redirecionamentos em JARVIS7.exe.config. Mantenha esse arquivo.
+2. Para recompilar Motor/Telinha.exe, instale Rust 1.88 ou superior e um linker Windows compatível. Execute scripts/Build-Motor.cmd. Teste com cargo test --locked --manifest-path src/Telinha/Cargo.toml. A distribuição inclui cloudflared e a licença provenientes do pacote oficial do repositório Telinha. O SHA-256 do ZIP original conferido foi 1059633420fe7bf1772fddb356cf8c847703b954537c751f61a2430444c552b5.
+3. Testes desktop em PowerShell na raiz usando Start-Process .\JARVIS7.exe -ArgumentList '--test' -Wait -PassThru e depois '--test-controls'. Consulte test-result.txt, uia-test.txt, stdio-test.txt e test-controls.txt. Feche outras versões para evitar colisões de atalhos. Para OBS simulado use Python 3 com websockets e execute python tests/test_obs.py. Usa somente a porta local 54671 e dados sintéticos.
+4. Testes opcionais de voz com Python e espeakng-loader. Execute python tests/Voice.py. Para amostras neurais use numpy, onnxruntime e python tests/voice_neural.py CAMINHO_MODELO.onnx. O modelo Piper pt_BR-cadu-medium e seu .onnx.json são externos e exclusivos para teste. Não são necessários para usar o programa. Verifique o plugin com luau-compile --null src/RobloxPlugin/Jarvis7.plugin.lua.
+5. A versão portátil inclui as dependências de voz de Atalhos 6, listadas em Licencas. A compilação WPF usa C# compatível com o compilador incluído no Framework. O transporte MCP é JSON-RPC local implementado no projeto.
+
+## Visão 7.1
+
+Use node tests/telinha-source.mjs e Start-Process .\JARVIS7.exe -ArgumentList '--test-telinha' -Wait -PassThru. Verifique o código de saída 0 e telinha-test.txt. Mantenha a pasta Motor da versão correta. O teste inicia localmente o Telinha em modo de verificação, sem navegador, com porta efêmera, chave de teste e convite pela internet desabilitado. Não utiliza a conta do usuário.
