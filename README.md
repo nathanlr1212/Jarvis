@@ -1,4 +1,20 @@
-# JARVIS 7.1 para Windows x64
+# Jarvis Live 9.0 · Windows x64
+
+**Prévia de desenvolvimento em português brasileiro** · branch `jarvis-9-nextgen`
+
+[Baixar o código da versão 9](https://github.com/nathanlr1212/Jarvis/archive/refs/heads/jarvis-9-nextgen.zip) · [Guia de uso](live/docs/GUIA.md) · [Resultados dos testes](live/docs/TESTES.md) · [Arquitetura e créditos](live/docs/ARQUITETURA.md)
+
+O Live reúne conversa, reconhecimento local de voz, prévia de janela, monitor ou região e ferramentas para orientar e agir no Windows. A visão do Codex usa MCP local com aprovação. A versão 9 independe do Telinha. O histórico, a observação periódica e o microfone são opcionais.
+
+1. Extraia a pasta completa. Com o Node.js x64 22.16 ou posterior e o .NET Framework 4.8, abra **INICIAR-JARVIS-9.cmd**. A primeira preparação usa internet. Mantenha o Windows com as proteções normais e use uma conta comum.
+2. Para compartilhar uma janela com o Codex CLI mesmo sem o painel, abra **CONFIGURAR-VISAO-CODEX.cmd**. Confira o registro, reinicie o cliente e peça uma imagem pela ferramenta get_screen do jarvis-janela. Você escolhe e revisa cada quadro.
+3. No painel, use **Ctrl + Alt + Espaço** para alternar o tamanho, **Ctrl + Alt + T** para Visão e **Ctrl + Alt + Esc** para parar. Para conversas abertas, configure Ollama, Codex ou um provedor de API.
+
+**Estado da validação** — 22 testes passaram, incluindo uma correção de código e o fluxo do painel no DOM. A prova nativa retornou imagens JPEG, detectou uma mudança visual e leu texto por OCR. O teste gráfico do Electron falhou no ambiente gerenciado. O Codex autenticado, o microfone físico, a GPU e os serviços remotos ainda precisam de validação. O [relatório](live/docs/TESTES.md) separa as evidências por requisito.
+
+---
+
+## Versão anterior preservada · JARVIS 7.1 para Windows x64
 
 [**Baixar JARVIS71-Windows-x64.zip**](https://github.com/nathanlr1212/Jarvis/releases/download/v7.1.0/JARVIS71-Windows-x64.zip) · [Guia de uso](LEIA-ME.txt) · [Telinha e MCP](docs/MCP.md) · [Privacidade](SECURITY.md)
 
