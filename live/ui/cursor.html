@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none';style-src 'unsafe-inline';script-src 'self'"
+    />
+    <title>Indicação do Jarvis</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #spot {
+        position: absolute;
+        inset: 86px;
+        outline: 3px solid #65f4fe;
+        border-radius: 16px;
+        box-shadow:
+          0 0 24px #1edaff89,
+          inset 0 0 20px #249aff44;
+        animation: pulse 3.3s both;
+      }
+      svg {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 52px;
+        filter: drop-shadow(0 1px 4px #124360);
+        animation: fly 0.55s cubic-bezier(0.15, 0.8, 0.28, 1);
+      }
+      .circle {
+        border-radius: 50% !important;
+      }
+      .cursor {
+        outline: 0 !important;
+        box-shadow: none !important;
+      }
+      .arrow svg {
+        transform: scale(1.5);
+        transform-origin: top left;
+      }
+      .number b {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        top: -22px;
+        left: -15px;
+        width: 36px;
+        height: 36px;
+        color: #062034;
+        background: #5ceaff;
+        font: 700 18px Segoe UI;
+        border-radius: 50%;
+      }
+      b {
+        display: none;
+      }
+      @keyframes fly {
+        from {
+          translate: 68px 70px;
+          opacity: 0.15;
+        }
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0;
+        }
+        12%,
+        84% {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="spot">
+      <b></b
+      ><svg viewBox="0 0 50 60">
+        <path
+          d="M3 3L44 31 25 33 15 51Z"
+          stroke="#fff"
+          stroke-width="3"
+          stroke-linejoin="round"
+          fill="#05b9ff"
+        />
+      </svg>
+    </div>
+    <script src="cursor.js"></script>
+  </body>
+</html>

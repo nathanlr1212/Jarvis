@@ -42,3 +42,25 @@ if (fs.existsSync('runtime/voz.bin')) {
   )
   fs.copyFileSync('../JARVIS7.exe.config', 'runtime/Whisper.exe.config')
 }
+const meta = path.join(process.env.WINDIR, 'System32', 'WinMetadata')
+const rt = path.join(
+  process.env.WINDIR,
+  'Microsoft.NET',
+  'assembly',
+  'GAC_MSIL',
+  'System.Runtime.WindowsRuntime',
+  'v4.0_4.0.0.0__b77a5c561934e089',
+  'System.Runtime.WindowsRuntime.dll',
+)
+build(
+  'Ocr',
+  ['native/Ocr.cs'],
+  [
+    rt,
+    path.join(fw, 'System.Runtime.dll'),
+    ...['Foundation', 'Graphics', 'Storage', 'Media', 'Globalization'].map((s) =>
+      path.join(meta, 'Windows.' + s + '.winmd'),
+    ),
+  ],
+)
+build('Fixture', ['test/Fixture.cs'], ['System.Windows.Forms.dll', 'System.Drawing.dll'])
