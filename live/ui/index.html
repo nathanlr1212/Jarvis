@@ -111,6 +111,19 @@
           </div>
           <video id="video" muted hidden></video><canvas id="preview" width="1" height="1"></canvas>
           <p id="frameInfo">Nenhuma fonte ativa.</p>
+          <label class="check"
+            ><input id="voiceScreen" type="checkbox" disabled /> Incluir a tela nas perguntas por
+            voz</label
+          >
+          <p>Vale até parar a captura. Cada pergunta usa um quadro. O envio externo exige revisão.</p>
+          <label class="check"
+            ><input id="observe" type="checkbox" disabled /> Acompanhar mudanças por 2 min com
+            Ollama</label
+          >
+          <p id="watchNote">
+            Disponível no modo Privado. Até 6 análises locais com um modelo visual, sem executar
+            ferramentas.
+          </p>
           <div class="row">
             <button id="ocr" disabled>Extrair texto</button
             ><button id="mark" disabled>Apontar no quadro</button>

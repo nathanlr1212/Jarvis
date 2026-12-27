@@ -137,6 +137,11 @@ for (const [name, desc, p] of [
   ['list_project_files', 'Lista pasta do projeto', { path }],
   ['read_authorized_file', 'Lê texto do projeto', { path }],
   ['create_authorized_file', 'Cria um arquivo novo sem substituir', { path, content: str(50000) }],
+  [
+    'edit_authorized_file',
+    'Substitui um trecho único em texto ou código. Salva cópia do original na mesma pasta.',
+    { path, before: str(12000), after: str(24000) },
+  ],
   ['move_authorized_file', 'Move um arquivo dentro do projeto', { path, destination: path }],
   ['run_approved_test', 'Executa um teste JS autorizado em subprocesso', { path }],
   ['get_git_diff', 'Consulta alterações locais rastreadas'],

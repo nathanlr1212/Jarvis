@@ -83,6 +83,38 @@ async function project(root, name, a, signal) {
     if (read(item) !== a.content) throw Error('Falha ao verificar arquivo.')
     return { created: a.path }
   }
+  if (name === 'edit_authorized_file') {
+    if (!/\.(md|txt|html|css|[cm]?js|jsx|tsx?|cs|lua|luau|py|rs)$/i.test(item))
+      throw Error('Selecione um arquivo de texto ou código compatível.')
+    const previous = read(item)
+    const pos = previous.indexOf(a.before)
+    if (pos < 0 || previous.lastIndexOf(a.before) !== pos || a.before === a.after)
+      throw Error('Trecho ausente, ambíguo ou sem alteração.')
+    const next = safeText(previous.slice(0, pos) + a.after + previous.slice(pos + a.before.length))
+    if (Buffer.byteLength(next) > 96000) throw Error('Limite de 96 KB excedido.')
+    const id = require('node:crypto').randomUUID()
+    const backup = path.join(path.dirname(item), '.jarvis-' + id + '.bak')
+    const tmp = backup + '.tmp'
+    signal.throwIfAborted()
+    fs.copyFileSync(item, backup, fs.constants.COPYFILE_EXCL)
+    fs.writeFileSync(tmp, next, { flag: 'wx' })
+    try {
+      if (
+        resolve(root, a.path) !== item ||
+        read(item) !== previous ||
+        read(backup) !== previous ||
+        read(tmp) !== next
+      )
+        throw Error('A origem mudou. Alteração interrompida.')
+      signal.throwIfAborted()
+      fs.renameSync(tmp, item)
+    } finally {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp)
+    }
+    if (read(item) !== next)
+      throw Error('Não foi possível verificar a alteração. Cópia em ' + path.basename(backup))
+    return { edited: a.path, backup: path.relative(root, backup), verified: true }
+  }
   if (name === 'move_authorized_file') {
     const target = resolve(root, a.destination, true)
     const content = read(item)

@@ -43,6 +43,9 @@ fs.writeFileSync(
   join(root, 'package.json'),
   JSON.stringify({ name: 'jarvis-live', version, main: 'live/main.js' }),
 )
+copy('scripts/vision.js', 'live/scripts/vision.js')
+fs.copyFileSync('docs/GUIA.md', join(out, 'LEIA-ME.md'))
+fs.copyFileSync('scripts/portable.cmd', join(out, 'CONFIGURAR-VISAO-CODEX.cmd'))
 const zip = out + '-Windows-x64.zip'
 execFileSync(join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-cf', zip, '-C', out, '.'], {
   windowsHide: true,

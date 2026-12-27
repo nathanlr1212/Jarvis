@@ -60,8 +60,54 @@ test('troca de fonte durante a validação interrompe o envio', async () => {
   assert.equal(sent, false)
   assert.match(events.at(-1).data.message, /fonte/)
 })
-test('36 ferramentas com esquemas estritos', () => {
-  assert.equal(new Set(tools.map((t) => t.name)).size, 36)
+test('acompanhamento local bloqueia ferramentas e provedores externos', async () => {
+  let calls = 0
+  const { core, gate, events, frames } = setup(undefined, async (request) => {
+    calls++
+    assert.equal(request.provider, 'ollama')
+    assert.equal(request.images.length, 1)
+    return { text: '{"tool":"get_screen","args":{}}' }
+  })
+  gate.mode = 'Privado'
+  const session = frames.start({ kind: 'window' })
+  frames.put(session, schema(), Uint8Array.of(33, 90), Date.now(), {})
+  const ask = { text: 'O que mudou?', observe: true, see: true, provider: 'openai' }
+  await core.start(ask)
+  assert.equal(calls, 0)
+  await core.start({ ...ask, provider: 'ollama' })
+  assert.equal(calls, 1)
+  assert.equal(gate.history.length, 0)
+  assert.match(events.at(-1).data.message, /bloqueada/)
+})
+test('autorização individual para corrigir um projeto, conferir sintaxe e testar', async (t) => {
+  const dir = temp(t)
+  const filename = path.join(dir, 'soma.js')
+  const before = 'const soma = (x,y) => x - y\nif(soma(2,3)!==5)throw Error("soma")\n'
+  fs.writeFileSync(filename, before)
+  const { gate, executor } = setup()
+  gate.mode = 'Desenvolvedor'
+  executor.root = dir
+  const args = { path: 'soma.js' }
+  await assert.rejects(executor.call('run_approved_test', args, signal))
+  const r = await executor.call(
+    'edit_authorized_file',
+    { ...args, before: 'x - y', after: 'x + y' },
+    signal,
+  )
+  assert.equal(fs.readFileSync(path.join(dir, r.backup), 'utf8'), before)
+  assert.equal(r.verified, true)
+  assert(
+    (await executor.call('execute_approved_command', { ...args, command: 'node --check' }, signal))
+      .verified,
+  )
+  assert((await executor.call('run_approved_test', args, signal)).verified)
+  await assert.rejects(
+    executor.call('edit_authorized_file', { ...args, before: 'soma', after: 'subtrai' }, signal),
+  )
+  assert.equal(gate.history.length, 5)
+})
+test('37 ferramentas com esquemas estritos', () => {
+  assert.equal(new Set(tools.map((t) => t.name)).size, 37)
   for (const t of tools) assert.throws(() => validate(t.name, { admin: true }))
   assert.throws(() => validate('click', { frame: 'a', x: -1, y: 1 }))
   assert.throws(() => validate('execute_approved_command', { command: 'cmd.exe' }))

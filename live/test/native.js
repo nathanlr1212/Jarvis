@@ -101,7 +101,8 @@ async function test() {
     stderr: 'pipe',
   })
   client = new Client({ name: 'validador', version: '1.0.0' })
-  const begin = performance.now()
+  const cpuStart = process.cpuUsage(),
+    begin = performance.now()
   await client.connect(transport)
   log('SDK MCP · ' + (await client.listTools()).tools.length)
   const call = (name, args = {}) => client.callTool({ name, arguments: args })
@@ -156,6 +157,28 @@ async function test() {
   }
   const ocr = await call('ocr', { frame: meta.frame })
   log('OCR: ' + (ocr.structuredContent?.text?.includes('Continuar') ? 'OK' : 'indisponível'))
+  const cpu = process.cpuUsage(cpuStart)
+  const wall = performance.now() - begin
+  log(
+    'CPU do validador Node em ms ' +
+      Math.round((cpu.user + cpu.system) / 1000) +
+      ' em ' +
+      Math.round(wall) +
+      ' ms',
+  )
+  const usage = await require('../lib/diagnostics').metrics(
+    [
+      {
+        pid: process.pid,
+        type: 'Browser',
+        memory: { workingSetSize: process.memoryUsage().rss / 1024 },
+        cpu: { percentCPUUsage: 0 },
+      },
+    ],
+    'não medido',
+    null,
+  )
+  log('GPU do validador ' + (usage.gpuLoad === null ? 'indisponível' : usage.gpuLoad + '%'))
   f.clear()
   assert((await call('get_screen')).isError)
   log(

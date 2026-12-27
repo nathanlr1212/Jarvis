@@ -74,5 +74,6 @@ test('painel em PT-BR ligado ao Core, texto real, Markdown seguro, evento de int
   el('read').checked = true
   bus.send('voice', { base64: 'AAAA' })
   assert.deepEqual(errs, [])
-  assert.deepEqual(errs, [])
+  assert(el('observe').disabled)
+  assert(el('voiceScreen').disabled)
 })

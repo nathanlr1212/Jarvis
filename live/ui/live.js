@@ -130,7 +130,7 @@
       taskId = null
     }
   }
-  async function send(skill) {
+  async function send(skill, spoken = false) {
     if (busy) return call('abort')
     if (approval) throw Error('Resolva a solicitação em andamento.')
     const q = $('question').value.trim() || (skill ? 'Executar ' + skill : '')
@@ -153,7 +153,7 @@
         model: $('model').value.trim(),
         session: chat.session,
         persist: $('remember').checked,
-        see: $('see').checked,
+        see: $('see').checked || (spoken && $('voiceScreen').checked),
       })
       $('question').value = ''
       clearAttachments()
@@ -207,9 +207,76 @@
         return
       }
       $('question').value = cleaned
-      if (!attachments.length && !$('see').checked) safe(() => send())()
+      if (!attachments.length && (!$('see').checked || $('voiceScreen').checked))
+        safe(() => send(null, true))()
     },
   })
+  let watch, watchTimer
+  function stopWatch(cancel = false) {
+    const running = watch?.running
+    clearTimeout(watchTimer)
+    watch = null
+    $('observe').checked = false
+    $('watchNote').textContent =
+      'Disponível no modo Privado. Até 6 análises locais com um modelo visual, sem executar ferramentas.'
+    if (running && cancel) call('abort').catch((e) => notice(e.message))
+  }
+  function watchMode() {
+    if ($('mode').value !== 'Privado' || !meta) stopWatch(true)
+    $('observe').disabled = $('mode').value !== 'Privado' || !meta
+  }
+  $('observe').onchange = () => {
+    if (!$('observe').checked || $('observe').disabled) return stopWatch(true)
+    if (
+      !confirm(
+        'Enviar quadros desta fonte ao Ollama neste computador quando houver mudanças? As respostas aparecerão na conversa e, se ativado, no histórico.',
+      )
+    )
+      return stopWatch()
+    watch = { next: 0, total: 0, running: false, last: 0, deadline: Date.now() + 120000 }
+    watchTimer = setTimeout(() => stopWatch(true), 120000)
+    $('watchNote').textContent = 'Observação local ligada por 2 minutos.'
+  }
+  $('voiceScreen').onchange = () => {
+    $('captureBadge').textContent = $('voiceScreen').checked ? 'Tela + voz' : 'Tela ativa'
+  }
+  function observeFrame(f) {
+    if (
+      !watch ||
+      watch.running ||
+      busy ||
+      approval ||
+      speaker.speaking ||
+      $('question').value.trim() ||
+      attachments.length
+    )
+      return
+    const now = Date.now()
+    if (now > watch.deadline || watch.total >= 6) return stopWatch()
+    if (now < watch.next || f.rev === watch.last) return
+    watch.running = true
+    watch.next = now + 15000
+    watch.last = f.rev
+    watch.total++
+    $('watchNote').textContent = 'Análise local ' + watch.total + ' de 6. Desmarque para encerrar.'
+    setBusy(true)
+    answer = null
+    streamed = false
+    currentAnswer = ''
+    call('send', {
+      provider: 'ollama',
+      model: $('model').value.trim(),
+      text: 'Descreva o que mudou na tela e indique o próximo passo em uma frase. Se não houver contexto anterior, descreva apenas o quadro atual.',
+      images: [],
+      see: true,
+      observe: true,
+      history: chat.messages.slice(-2),
+    }).catch((e) => {
+      stopWatch()
+      setBusy(false)
+      notice(e.message)
+    })
+  }
   const vision = new Vision($('video'), $('preview'), call, (f, e) => {
     if (e) return notice(e.message)
     meta = f
@@ -221,7 +288,9 @@
       new Date(f.time).toLocaleTimeString('pt-BR') +
       ' · quadro ' +
       f.frame.slice(0, 7)
-    for (const id of ['mark', 'ocr', 'see']) $(id).disabled = false
+    for (const id of ['mark', 'ocr', 'see', 'voiceScreen']) $(id).disabled = false
+    watchMode()
+    observeFrame(f)
   })
   function capture(active) {
     $('endCapture').classList.toggle('active', active)
@@ -237,7 +306,9 @@
       $('ocrText').hidden = true
       $('ocrText').textContent = ''
       $('frameInfo').textContent = 'Nenhuma fonte ativa.'
-      for (const id of ['mark', 'ocr', 'see']) $(id).disabled = true
+      for (const id of ['mark', 'ocr', 'see', 'voiceScreen']) $(id).disabled = true
+      $('voiceScreen').checked = false
+      watchMode()
     }
     if (!busy && !speaker.speaking) state('Aguardando')
   }
@@ -349,6 +420,7 @@
         if (!d.frame) capture(d.active)
         break
       case 'error':
+        stopWatch()
         log('Erro · ' + d.message)
         notice(d.message)
         setBusy(false)
@@ -356,14 +428,19 @@
         state('Erro')
         break
       case 'cancel':
+        stopWatch()
         setBusy(false)
         speaker.stop()
         state('Cancelado')
         log('Cancelado')
         break
       case 'complete':
+        if (watch?.running) {
+          watch.running = false
+          if (watch.total >= 6) stopWatch()
+        }
         setBusy(false)
-        log('Resposta concluída')
+        log(d.pendingCheck ? 'Confira o efeito da ação na janela.' : 'Resposta concluída')
         break
       case 'tool.result':
         log(
@@ -492,11 +569,13 @@
     if (r) notice('MCP cadastrado. Reinicie o Codex.' + (r.backup ? ' Cópia em ' + r.backup : ''))
   })
   on('newChat', () => {
+    stopWatch()
     chat = fresh()
     chats.unshift(chat)
     resetChat()
   })
   $('chats').onchange = () => {
+    stopWatch()
     chat = chats.find((c) => c.id === $('chats').value)
     resetChat()
   }
@@ -705,6 +784,7 @@
   }
   $('mode').onchange = safe(async () => {
     await call('mode', $('mode').value)
+    watchMode()
     $('modeBadge').textContent = $('mode').value
     $('modeNote').textContent = notes[$('mode').value]
   })

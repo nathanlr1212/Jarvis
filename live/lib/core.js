@@ -56,11 +56,15 @@ class Core {
       if (!text || text.length > 55000 || secret(text) || history.some((m) => secret(m.text)))
         throw Error('Pedido vazio, extenso ou com dado possivelmente sensível.')
       this.update(task, 'Planejando')
+      let pendingCheck = false
       const finish = (reply, session = null) => {
         signal.throwIfAborted()
+        if (pendingCheck)
+          reply =
+            '**Resultado pendente de verificação.** Confira a janela antes de continuar.\n\n' + reply
         send('answer.final', { text: reply, session })
-        this.update(task, 'Concluído')
-        send('complete', {})
+        this.update(task, pendingCheck ? 'Aguardando' : 'Concluído')
+        send('complete', { pendingCheck })
       }
       if (req.skill) {
         if (mode === 'Simulação') return finish(req.skill.steps.map((s) => s.name).join(' → '))
@@ -86,6 +90,8 @@ class Core {
             (x.frames.source ? 'A prévia está ligada.' : 'A captura está desligada.'),
         )
       }
+      if (req.observe && (mode !== 'Privado' || !req.see || req.provider !== 'ollama'))
+        throw Error('Acompanhamento disponível somente no modo Privado com Ollama.')
       const provider = this.route({ ...req, mode })
       if (mode === 'Simulação' && (provider === 'codex' || req.see))
         throw Error('Simulação só permite planejamento textual.')
@@ -96,8 +102,9 @@ class Core {
           modes[mode].includes(groups[t.name]) &&
           !x.gate.denied.has(t.name),
       )
-      const policy =
-        mode === 'Simulação'
+      const policy = req.observe
+        ? 'Descreva o quadro. É proibido chamar ferramentas.'
+        : mode === 'Simulação'
           ? 'Faça apenas um plano. Não acione ferramentas.'
           : 'Se precisar agir, responda apenas com JSON {"plan":"objetivo breve","tool":"nome","args":{}}. Uma ação por turno. Após obter resultado verifique o objetivo. Se faltar uma capacidade, explique o que falta. Não invente frame. Ferramentas: ' +
             JSON.stringify(
@@ -162,6 +169,7 @@ class Core {
         try {
           cmd = JSON.parse(r.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
         } catch {}
+        if (req.observe && cmd?.tool) throw Error('Acompanhamento sem ações. Ferramenta bloqueada.')
         if (!cmd?.tool || mode === 'Simulação') return finish(r.text, sid)
         if (!catalog.some((t) => t.name === cmd.tool))
           throw Error('Ferramenta fora do modo atual. Nenhuma permissão concedida.')
@@ -180,6 +188,8 @@ class Core {
           if (secret(note)) throw Error('Resultado sensível bloqueado.')
           if (result.image) images.push(result.image)
           if (result.created) send('file', { name: result.created })
+          if (result.edited) send('file', { name: result.edited + ' · cópia em ' + result.backup })
+          if ((result.input || result.requested) && !result.verified) pendingCheck = true
           if (result.input && !result.verified)
             note += '\nSolicite um novo quadro ou informe que falta verificação.'
         } catch (e) {
