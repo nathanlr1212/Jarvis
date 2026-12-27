@@ -69,13 +69,16 @@ class Executor {
       case 'highlight_element': {
         await this.verifySource(src, signal)
         if (!src || f.source !== src) throw Error('Selecione uma fonte no Jarvis.')
-        const frame = f.get(a.frame, name !== 'get_region' && name !== 'ocr')
+        const frame = f.get(
+          a.frame,
+          name !== 'get_region' && name !== 'ocr' && name !== 'highlight_element',
+        )
         if (name === 'get_frame_metadata') return f.metadata(frame)
         if (name === 'highlight_element') {
           inside(a, frame.width, frame.height)
-          if (f.rev !== frame.rev || !same(frame.bounds, f.get().bounds))
+          if (f.rev !== frame.rev || !same(frame.bounds, f.get(null, true).bounds))
             throw Error('Quadro desatualizado.')
-          this.draw(frame, a)
+          await this.draw(frame, a)
           return { highlighted: true, frame: a.frame }
         }
         if (name === 'ocr') return this.ocr(frame, signal)

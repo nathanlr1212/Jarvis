@@ -36,7 +36,7 @@ public static class Windows {
  [DllImport(U)]static extern void keybd_event(byte key,byte scan,int flags,UIntPtr info);
  [DllImport(U,CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int max);
  static readonly JavaScriptSerializer json=new JavaScriptSerializer();
- public class Request {public long hwnd;public string action,key,text,identity;public int x,y,toX,toY,steps,width,height;public long deadline;}
+ public class Request {public long hwnd;public int self;public string action,key,text,identity;public int x,y,toX,toY,steps,width,height,left,top,frameWidth,frameHeight;public long deadline;}
  static IntPtr h;
  static Request q;
  static Rect bounds;
@@ -81,6 +81,15 @@ public static class Windows {
    return;
   }
   Hit(q.x,q.y);
+  if(op=="click"){
+   var control=AutomationElement.FromPoint(new System.Windows.Point(q.x,q.y));
+   object pattern;int owner;GetWindowThreadProcessId(h,out owner);
+   if(control!=null&&control.Current.ProcessId==owner&&!control.Current.IsPassword&&control.Current.IsEnabled&&
+      control.Current.ControlType==ControlType.Button&&control.TryGetCurrentPattern(InvokePattern.Pattern,out pattern)){
+    Guard(true);Hit(q.x,q.y);
+    ((InvokePattern)pattern).Invoke();return;
+   }
+  }
   Check(SetCursorPos(q.x,q.y));
   Pt at;Check(GetCursorPos(out at)&&at.x==q.x&&at.y==q.y&&GetForegroundWindow()==h);
   Hit(q.x,q.y);
@@ -111,7 +120,7 @@ public static class Windows {
    int pid=0;Check(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out pid)!=0&&IsWindowVisible(h));
    var app=Process.GetProcessById(pid);
    string identity=pid+"-"+app.StartTime.Ticks+"-"+h.ToInt64();
-   uint affinity;Check(!GetWindowDisplayAffinity(h,out affinity)||affinity==0);
+   uint affinity;Check((q.hwnd==0 && pid==q.self)||!GetWindowDisplayAffinity(h,out affinity)||affinity==0);
    if(DwmGetWindowAttribute(h,9,out bounds,16)!=0)Check(GetWindowRect(h,out bounds));
    var name=new StringBuilder(250);GetWindowText(h,name,250);
    var el=AutomationElement.FocusedElement;
@@ -119,7 +128,12 @@ public static class Windows {
    bool active=front==h;
    if(q.action!="probe"){
     Check(q.identity==identity&&safe);
+    while(GetAsyncKeyState(17)<0||GetAsyncKeyState(18)<0||GetAsyncKeyState(89)<0){Check(Now()<q.deadline);Thread.Sleep(20);}
     var t=Input();Thread.Sleep(120);Check(Input()==t);
+    Rect current;
+    if(DwmGetWindowAttribute(h,9,out current,16)!=0)Check(GetWindowRect(h,out current));
+    Check(current.l==q.left&&current.t==q.top&&current.r-current.l==q.frameWidth&&current.b-current.t==q.frameHeight);
+    Check(Now()<q.deadline);
     Perform();
    }
    Console.WriteLine(json.Serialize(new {identity,active,safe,title=name.ToString(),pid,hwnd=h.ToInt64(),x=bounds.l,y=bounds.t,width=bounds.r-bounds.l,height=bounds.b-bounds.t}));

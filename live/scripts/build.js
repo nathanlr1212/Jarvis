@@ -10,6 +10,7 @@ function build(file, sources, dlls) {
     path.join(fw, 'csc.exe'),
     [
       '/nologo',
+      ...(file === 'Shot' ? ['/main:Shot'] : []),
       '/codepage:65001',
       '/optimize+',
       '/platform:x64',
@@ -26,12 +27,18 @@ const refs = [
     path.join(fw, 'WPF', n + '.dll'),
   ),
 ]
+build(
+  'WindowPicker',
+  ['native/WindowPicker.cs'],
+  [...refs, 'System.Drawing.dll', 'System.Windows.Forms.dll'],
+)
+build('Gpu', ['native/Gpu.cs'], [])
 build('Windows', ['native/Windows.cs'], refs)
 build('Controls', ['vendor/windows-helper.cs'], refs)
 if (fs.existsSync('runtime/voz.bin')) {
   build(
     'Whisper',
-    ['native/Whisper.cs', '../src/Voice/Listener.cs'],
+    ['native/Whisper.cs'],
     [
       path.join(fw, 'netstandard.dll'),
       ...fs
@@ -62,5 +69,10 @@ build(
       path.join(meta, 'Windows.' + s + '.winmd'),
     ),
   ],
+)
+build(
+  'Shot',
+  ['native/WindowPicker.cs', 'test/Shot.cs'],
+  [...refs, 'System.Drawing.dll', 'System.Windows.Forms.dll'],
 )
 build('Fixture', ['test/Fixture.cs'], ['System.Windows.Forms.dll', 'System.Drawing.dll'])

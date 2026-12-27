@@ -15,7 +15,8 @@ function pack(result) {
   if (result.image) content.push({ type: 'image', mimeType: 'image/jpeg', data: result.image })
   return { content, structuredContent: obj }
 }
-function endpoint(call, send) {
+function endpoint(call, send, restrict = null) {
+  const catalog = restrict ? tools.filter((t) => restrict.includes(t.name)) : tools
   let initialized = false
   const work = new Map()
   return async (line) => {
@@ -51,13 +52,14 @@ function endpoint(call, send) {
     }
     if (method === 'ping') return reply({ result: {} })
     if (!initialized) return reply({ error: { code: -32002, message: 'Inicialize o cliente' } })
-    if (method === 'tools/list') return reply({ result: { tools } })
+    if (method === 'tools/list') return reply({ result: { tools: catalog } })
     if (method !== 'tools/call')
       return reply({ error: { code: -32601, message: 'Método não encontrado' } })
     const c = new AbortController()
     work.set(id, c)
     try {
       const { name, arguments: a = {} } = params
+      if (!catalog.some((t) => t.name === name)) throw Error('Ferramenta indisponível neste servidor.')
       validate(name, a)
       const result = await call(name, a, c.signal)
       if (!c.signal.aborted) reply({ result: pack(result) })

@@ -18,12 +18,10 @@ class Memory {
     const clean = chats.map((c) => ({
       id: String(c.id),
       title: String(c.title).slice(0, 80),
-      messages: c.messages
-        .slice(-80)
-        .map((m) => ({
-          role: m.role === 'user' ? 'user' : 'assistant',
-          text: String(m.text).slice(0, 20000),
-        })),
+      messages: c.messages.slice(-80).map((m) => ({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        text: String(m.text).slice(0, 20000),
+      })),
     }))
     const data = JSON.stringify(clean)
     if (data.length > 3000000 || secret(data))

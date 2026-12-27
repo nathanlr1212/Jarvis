@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   os = require('node:os')
 const { run } = require('./runner'),
   { nodePath } = require('./project')
-const bridge = path.resolve(__dirname, 'mcp.js')
+
 function find() {
   const npm = path.join(
     process.env.APPDATA || '',
@@ -26,20 +26,25 @@ function required() {
   if (!exe) throw Error('Instale a CLI oficial do Codex e faça login.')
   return exe
 }
-async function configure(signal) {
+async function configure(signal, windowOnly = false) {
+  const server = windowOnly ? 'jarvis-janela' : 'jarvis-live',
+    bridge = path.resolve(__dirname, windowOnly ? 'window-mcp.js' : 'mcp.js')
   const exe = required(),
     home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
   const config = path.join(home, 'config.toml')
-  const args = ['mcp', 'add', 'jarvis-live', '--', nodePath(), bridge]
+  const args = ['mcp', 'add', server, '--', nodePath(), bridge]
   let backup
   if (fs.existsSync(config)) {
-    if (fs.lstatSync(config).isSymbolicLink() || /jarvis-live/i.test(fs.readFileSync(config, 'utf8')))
+    if (
+      fs.lstatSync(config).isSymbolicLink() ||
+      new RegExp(server, 'i').test(fs.readFileSync(config, 'utf8'))
+    )
       throw Error('Revise a configuração existente antes de adicionar o servidor.')
     backup = config + '.jarvis-' + Date.now() + '.bak'
     fs.copyFileSync(config, backup, fs.constants.COPYFILE_EXCL)
   }
   await run(exe, args, { signal })
-  const result = JSON.parse(await run(exe, ['mcp', 'get', 'jarvis-live', '--json'], { signal }))
+  const result = JSON.parse(await run(exe, ['mcp', 'get', server, '--json'], { signal }))
   if (!result.enabled || result.transport?.args?.[0] !== bridge)
     throw Error('Confira o registro do MCP no Codex.')
   return { backup, configured: true }
@@ -66,7 +71,7 @@ async function codex({ text, images, root, session, signal, onDelta, progress, p
       fs.writeFileSync(file, Buffer.from(img, 'base64'), { flag: 'wx' })
       args.push('--image', file)
     }
-    args.push('-')
+    args.push('--', '-')
     await run(exe, args, {
       cwd: root || temp,
       input: text,

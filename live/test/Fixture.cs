@@ -18,10 +18,11 @@ public class Fixture:Form {
   var timer=new Timer{Interval=25000};timer.Tick+=(s,e)=>Close();timer.Start();
   Shown+=(s,e)=>{
    Console.WriteLine(Handle.ToInt64());
+   Console.WriteLine(button.Handle.ToInt64());
    var thread=new System.Threading.Thread(()=>{
     for(string line;(line=Console.ReadLine())!=null;){
      if(line=="stop")break;
-     Invoke((Action)(()=>{if(line=="button")button.PerformClick();Refresh();
+     Invoke((Action)(()=>{Refresh();
       using(var b=new Bitmap(ClientSize.Width,ClientSize.Height)){
        using(var g=Graphics.FromImage(b)){var dc=g.GetHdc();var ok=PrintWindow(Handle,dc,3);g.ReleaseHdc(dc);if(!ok)throw new Exception();}
        using(var ms=new System.IO.MemoryStream()){b.Save(ms,System.Drawing.Imaging.ImageFormat.Png);Console.WriteLine(Convert.ToBase64String(ms.ToArray()));}

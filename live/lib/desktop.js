@@ -13,7 +13,7 @@ async function windows(request, signal) {
   return JSON.parse(out)
 }
 async function probe(hwnd = 0, signal) {
-  return windows({ action: 'probe', hwnd }, signal)
+  return windows({ action: 'probe', hwnd, self: process.pid }, signal)
 }
 function map(box, w, h, x, y) {
   return { x: box.x + Math.floor((x * box.width) / w), y: box.y + Math.floor((y * box.height) / h) }
@@ -52,11 +52,15 @@ async function act(frames, name, args, signal) {
   const a = {
     ...args,
     action: name === 'window_action' ? args.action : name,
+    left: w.x,
+    top: w.y,
+    frameWidth: w.width,
+    frameHeight: w.height,
     identity: s.identity,
     hwnd: s.hwnd,
   }
   if (args.frame) {
-    const f = frames.get(args.frame, true)
+    const f = frames.get(args.frame)
     if (!same(w, f.bounds) || frames.get(null, true).rev !== f.rev)
       throw Error('A janela mudou. Observe novamente.')
     inside(args, f.width, f.height)

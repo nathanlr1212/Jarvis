@@ -58,6 +58,8 @@ async function test() {
   const lines = createInterface({ input: p.stdout })[Symbol.asyncIterator]()
   const hwnd = Number((await lines.next()).value)
   assert(hwnd)
+  const button = Number((await lines.next()).value)
+  assert(button)
   const f = new Frames(),
     bus = new Bus()
   const src = { kind: 'window', hwnd, id: 'window:' + hwnd }
@@ -117,11 +119,25 @@ async function test() {
       Math.round(performance.now() - begin) +
       ' ms',
   )
+  const solo = await require('../lib/runner').run(resolve('runtime/Shot.exe'), [], {
+    input: String(p.pid) + '\n' + hwnd + '\n',
+    timeout: 4500,
+  })
+  const pic = jpeg.decode(Buffer.from(solo, 'base64'))
+  assert(pic.width >= 600)
+  log('Captura alternativa WindowFrame.Take · ' + pic.width + ' x ' + pic.height)
+  fs.writeFileSync(join(out, 'picker.jpg'), Buffer.from(solo, 'base64'))
   const box = { frame: meta.frame, x: 25, y: 190, width: 190, height: 90 }
   assert((await call('get_region', box)).content[1].type === 'image')
   assert((await call('click', { frame: meta.frame, x: 55, y: 220 })).isError)
   const wait = call('wait_for_change', { frame: meta.frame, timeout: 3800 })
-  await input('button')
+  await require('../lib/runner').run(resolve('runtime/Shot.exe'), ['--button'], {
+    input: String(p.pid) + '\n' + hwnd + '\n' + button + '\n',
+    timeout: 4500,
+  })
+  await new Promise((r) => setTimeout(r, 120))
+  log('Win32 · BM_CLICK no botão de teste')
+  await input('capture')
   const changed = await wait
   assert(changed.structuredContent?.changed)
   const diff = await call('compare_frames', {

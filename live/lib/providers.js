@@ -10,11 +10,13 @@ function route(request) {
   if (mode === 'Privado') return 'ollama'
   if (provider !== 'auto') return provider
   if (
-    mode === 'Desenvolvedor' ||
-    (find() && /\b(script|programa|código|programar|refatora|repositório|debug)\b/i.test(text))
+    mode !== 'Simulação' &&
+    (mode === 'Desenvolvedor' ||
+      (find() && /\b(script|programa|código|programar|refatora|repositório|debug)\b/i.test(text)))
   )
     return 'codex'
   if (process.env.OPENAI_API_KEY) return 'openai'
+  if (mode !== 'Simulação' && find()) return 'codex'
   return 'ollama'
 }
 function dataLines(buf, chunk) {

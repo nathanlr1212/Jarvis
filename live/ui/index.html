@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob: data:; media-src blob: 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>Jarvis Live</title>
+    <link rel="stylesheet" href="live.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="orb" role="img" aria-label="Estado do Jarvis"><i></i></div>
+        <div class="brand">
+          <strong>Jarvis <small>LIVE</small></strong
+          ><span id="state" aria-live="polite">Aguardando</span>
+        </div>
+        <button id="mic" title="Microfone contínuo" aria-label="Microfone contínuo">
+          <svg viewBox="0 0 24 24">
+            <rect x="9" y="2" width="6" height="13" rx="3" />
+            <path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8" />
+          </svg>
+        </button>
+        <button id="endCapture" title="Ver fontes ou parar a captura" aria-label="Compartilhamento">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="4" width="20" height="14" rx="2" />
+            <path d="M8 22h8M12 18v4" />
+          </svg>
+        </button>
+        <button id="panic" title="Parar tudo · Ctrl Alt Esc" aria-label="Parar tudo">
+          <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+        </button>
+        <button id="compact" title="Alternar painel · Ctrl Alt Espaço">−</button>
+      </header>
+      <div id="full">
+        <nav>
+          <button class="tab selected" data-tab="chat">Conversa</button
+          ><button class="tab" data-tab="screen">Visão</button
+          ><button class="tab" data-tab="log">Atividade</button
+          ><button class="tab" data-tab="prefs">Ajustes</button>
+        </nav>
+        <section id="chat">
+          <div id="chatTop" class="row">
+            <select id="chats" aria-label="Conversas"></select
+            ><button id="newChat">＋ Nova</button
+            ><button id="rename" title="Renomear conversa">Editar</button
+            ><button id="drop" title="Excluir conversa">Excluir</button>
+          </div>
+          <div id="messages" aria-live="polite"></div>
+          <div id="empty">
+            <div class="orbit">
+              <div class="orb"><i></i></div>
+            </div>
+            <h1>O que vamos fazer?</h1>
+            <p>Escreva, fale ou escolha uma janela<br />para analisar comigo.</p>
+            <div class="row">
+              <button id="choose">Compartilhar tela</button><button id="project">Abrir projeto</button>
+            </div>
+          </div>
+          <div id="process" hidden></div>
+          <div id="attachments"></div>
+          <div class="composer">
+            <textarea
+              rows="2"
+              maxlength="9000"
+              id="question"
+              placeholder="Pergunte ao Jarvis…"
+              aria-label="Mensagem"
+            ></textarea>
+            <div class="row">
+              <button id="attach" title="Anexar imagem, vídeo ou texto">＋</button
+              ><input
+                type="file"
+                id="files"
+                multiple
+                hidden
+                accept="image/png,image/jpeg,image/webp,video/*,.txt,.js,.ts,.py,.cs,.lua,.json,.md,.html,.csv"
+              />
+              <button id="ptt" title="Mantenha pressionado para falar">Segure e fale</button
+              ><label class="check"><input id="see" type="checkbox" disabled /> Incluir tela</label
+              ><button id="chatBridge" title="Preparar para o ChatGPT">GPT</button>
+              <button id="send" class="primary" title="Enviar · Enter" aria-label="Enviar">↑</button>
+            </div>
+          </div>
+        </section>
+        <section id="screen" hidden>
+          <h2>Fonte da imagem</h2>
+          <p>
+            Escolha o que ficará visível. A prévia fica neste PC. Para enviar um quadro, marque “Incluir
+            tela” na conversa.
+          </p>
+          <div class="row">
+            <select id="sources" aria-label="Janela ou monitor"></select
+            ><button id="refresh">Atualizar</button>
+          </div>
+          <label class="check"
+            ><input type="checkbox" id="region" /> Recortar monitor em porcentagem</label
+          >
+          <div class="row" id="crop" hidden>
+            <label>X<input type="number" value="0" /></label
+            ><label>Y<input type="number" value="0" /></label
+            ><label>Largura<input type="number" value="50" /></label
+            ><label>Altura<input type="number" value="50" /></label>
+          </div>
+          <div class="row">
+            <button id="startCapture" class="primary">Iniciar prévia</button
+            ><button id="stopCapture" disabled>Parar captura</button>
+          </div>
+          <video id="video" muted hidden></video><canvas id="preview" width="1" height="1"></canvas>
+          <p id="frameInfo">Nenhuma fonte ativa.</p>
+          <div class="row">
+            <button id="ocr" disabled>Extrair texto</button
+            ><button id="mark" disabled>Apontar no quadro</button>
+          </div>
+          <label
+            >Estilo do destaque<select id="shape">
+              <option value="circle">Círculo</option>
+              <option value="cursor">Cursor</option>
+              <option value="arrow">Seta</option>
+              <option value="number">Número</option>
+            </select></label
+          >
+          <pre id="ocrText" hidden></pre>
+          <h2>Codex e MCP local</h2>
+          <p id="codexInfo"></p>
+          <div class="row">
+            <button id="connect">Ativar MCP · 10 min</button
+            ><button id="configure">Configurar Codex</button>
+          </div>
+        </section>
+        <section id="log" hidden>
+          <h2>Atividade nesta sessão</h2>
+          <p id="metric">Coletando métricas locais…</p>
+          <ol id="events"></ol>
+        </section>
+        <section id="prefs" hidden>
+          <h2>Inteligência</h2>
+          <label
+            >Provedor<select id="provider">
+              <option value="auto">Automático</option>
+              <option value="ollama">Ollama local</option>
+              <option value="codex">Codex CLI</option>
+              <option value="openai">OpenAI API</option>
+              <option value="realtime">OpenAI Realtime</option>
+              <option value="gemini">Gemini Live</option>
+            </select></label
+          >
+          <p id="cost">
+            A API pode gerar custos separados do ChatGPT. Cada envio externo do motor pede confirmação.
+            No modo privado, use um modelo local no Ollama.
+          </p>
+          <label
+            >Modelo opcional<input id="model" placeholder="Padrão do provedor" maxlength="90"
+          /></label>
+          <label>Modo de operação<select id="mode"></select></label>
+          <p id="modeNote"></p>
+          <h2>Voz</h2>
+          <label class="check"
+            ><input type="checkbox" id="wake" checked /> Exigir “Jarvis” na escuta contínua</label
+          ><label class="check"
+            ><input type="checkbox" id="read" checked /> Ler respostas em voz alta</label
+          >
+          <label>Voz do Windows<select id="voices"></select></label
+          ><label
+            >Velocidade<input type="range" id="speed" min=".6" max="1.6" step=".1" value="1" /></label
+          ><label>Volume<input type="range" id="volume" min="0" max="1" step=".05" value=".85" /></label
+          ><button id="testVoice">Ouvir exemplo</button><button id="quiet">Interromper</button>
+          <h2>Memória local</h2>
+          <label class="check"
+            ><input type="checkbox" id="remember" /> Guardar textos criptografados neste PC</label
+          >
+          <p>
+            O histórico de texto pode incluir dados digitados por você e respostas da IA. Anexos não são
+            salvos. A opção também permite retomar sessões do Codex CLI, que mantém histórico próprio.
+          </p>
+          <div class="row">
+            <button id="load">Carregar</button><button id="export">Exportar textos</button
+            ><button id="erase">Apagar histórico</button>
+          </div>
+          <h2>Projeto e habilidades</h2>
+          <p id="root"></p>
+          <div class="row">
+            <button id="project2">Escolher pasta</button><button id="removeProject">Revogar</button>
+          </div>
+          <div id="skills"></div>
+          <button id="install">Importar habilidade JSON</button>
+          <details>
+            <summary>Permissões por ferramenta</summary>
+            <p>Desmarcar bloqueia a ferramenta. As demais ainda exigem revisão.</p>
+            <div id="permissions"></div>
+          </details>
+          <h2>Compatibilidade</h2>
+          <button id="legacy">Abrir 7.1 para OBS e ChatGPT</button>
+          <p id="shortcuts"></p>
+          <button id="quit">Sair do Jarvis</button>
+        </section>
+        <footer>
+          <span id="modeBadge">Guia</span><span id="micBadge">Mic desligado</span
+          ><span id="captureBadge">Tela desligada</span><span id="mcpBadge">MCP desligado</span>
+        </footer>
+      </div>
+      <aside id="review" hidden>
+        <small>CONFIRMAÇÃO NECESSÁRIA</small>
+        <h2 id="request"></h2>
+        <p id="risk"></p>
+        <div id="previews"></div>
+        <pre id="detail"></pre>
+        <div class="row">
+          <button id="no">Recusar</button><button id="yes" class="primary">Permitir uma vez</button>
+        </div>
+      </aside>
+      <div id="notice" hidden role="alert"></div>
+    </main>
+    <script src="../node_modules/marked/lib/marked.umd.js"></script>
+    <script src="../node_modules/dompurify/dist/purify.min.js"></script>
+    <script src="../vendor/screen-sample.js"></script>
+    <script src="vision.js"></script>
+    <script src="voice.js"></script>
+    <script src="live.js"></script>
+  </body>
+</html>

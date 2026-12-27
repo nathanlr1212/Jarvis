@@ -155,7 +155,7 @@ class Capture {
     const text = await run(file, [], { input: frame.image.toPNG().toString('base64') + '\n', signal })
     return { text: text.trim() }
   }
-  draw(frame, a) {
+  async draw(frame, a) {
     const b = frame.bounds
     const point = (x, y) =>
       screen.screenToDipPoint({
@@ -183,9 +183,10 @@ class Capture {
     }))
     o.setIgnoreMouseEvents(true)
     o.setContentProtection(true)
-    o.loadFile(join(__dirname, '../ui/cursor.html'), {
-      query: { shape: a.shape || 'circle', number: String(a.number || 1) },
-    })
+    await o
+      .loadFile(join(__dirname, '../ui/cursor.html'), {
+        query: { shape: a.shape || 'circle', number: String(a.number || 1) },
+      })
       .then(() => {
         if (!o.isDestroyed()) {
           o.showInactive()
@@ -194,7 +195,11 @@ class Capture {
           }, 3400)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!o.isDestroyed()) o.destroy()
+        throw Error('Não foi possível desenhar o destaque.')
+      })
+    if (o.isDestroyed() || !o.isVisible()) throw Error('Destaque interrompido.')
     this.bus.send('highlight', { frame: frame.frame, shape: a.shape || 'circle' })
   }
 }

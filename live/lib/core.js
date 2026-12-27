@@ -17,14 +17,17 @@ class Core {
     if (!this.current || (id && this.current.task !== id)) throw Error('Tarefa não está ativa.')
     const { task, c } = this.current
     c.abort()
-    this.executor.gate.revoke()
+    if (!id) this.executor.gate.revoke()
     this.update(task, 'Cancelado')
     return { cancelled: task }
   }
   enqueue(prompt) {
     const task = randomUUID()
     if (this.current) throw Error('Aguarde a tarefa ativa.')
-    setImmediate(() => this.start({ text: prompt, provider: 'auto' }, task))
+    this.records.set(task, { task, label: 'Aguardando', time: Date.now() })
+    setImmediate(() =>
+      this.start({ text: prompt, provider: 'auto' }, task).catch(() => this.update(task, 'Erro')),
+    )
     return { task }
   }
   update(task, label) {
@@ -84,6 +87,8 @@ class Core {
         )
       }
       const provider = this.route({ ...req, mode })
+      if (mode === 'Simulação' && (provider === 'codex' || req.see))
+        throw Error('Simulação só permite planejamento textual.')
       send('task.progress', { label: 'Provedor · ' + provider })
       const catalog = tools.filter(
         (t) =>
@@ -96,14 +101,26 @@ class Core {
           ? 'Faça apenas um plano. Não acione ferramentas.'
           : 'Se precisar agir, responda apenas com JSON {"plan":"objetivo breve","tool":"nome","args":{}}. Uma ação por turno. Após obter resultado verifique o objetivo. Se faltar uma capacidade, explique o que falta. Não invente frame. Ferramentas: ' +
             JSON.stringify(
-              catalog.map((t) => [t.name, t.description, Object.keys(t.inputSchema.properties)]),
+              catalog.map((t) => [
+                t.name,
+                t.description,
+                Object.fromEntries(
+                  Object.entries(t.inputSchema.properties).map(([k, p]) => [k, p.enum || p.type]),
+                ),
+              ]),
             )
       let query = text,
         images = [...(req.images || [])],
         sid = req.session,
         failures = 0
       if (req.see) {
+        if (!catalog.some((t) => t.name === 'get_screen'))
+          throw Error('Envio da tela desativado nas permissões.')
+        const session = x.frames.session
         await x.verifySource(x.frames.source, signal)
+        signal.throwIfAborted()
+        if (x.frames.session !== session || x.gate.denied.has('get_screen'))
+          throw Error('A fonte ou a autorização mudou.')
         const pic = x.frames.picture(x.frames.get(null, true))
         images.push(pic.image)
         query += '\nQuadro atual: ' + JSON.stringify(pic.info)

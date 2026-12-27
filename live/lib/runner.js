@@ -4,12 +4,21 @@ const { StringDecoder } = require('node:string_decoder')
 function run(
   exe,
   args,
-  { input = '', signal, timeout = 15000, cwd, env = process.env, onLine, limit = 1048576 } = {},
+  {
+    input = '',
+    signal,
+    timeout = 15000,
+    cwd,
+    env = process.env,
+    onLine,
+    visible = false,
+    limit = 1048576,
+  } = {},
 ) {
   return new Promise((resolve, reject) => {
     const abort = AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])])
     abort.throwIfAborted()
-    const p = spawn(exe, args, { windowsHide: true, shell: false, cwd, env, signal: abort })
+    const p = spawn(exe, args, { windowsHide: !visible, shell: false, cwd, env, signal: abort })
     const decoder = new StringDecoder('utf8')
     let out = '',
       tail = '',
